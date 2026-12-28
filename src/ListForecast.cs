@@ -20,7 +20,7 @@ internal static class ListForecast
     public static Request Ask(int courseIndex, HorseData horse) =>
         new(
             CourseLayout.OfListed(courseIndex, horse).Describe().Write(),
-            new Rider(horse.GetStrength(true), horse.GetEndurance(true), horse.trust),
+            RidePlan.RiderOf(horse),
             RidePlan.InjuryChanceAtStart(horse)
         );
 

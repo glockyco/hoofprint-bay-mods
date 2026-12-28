@@ -56,6 +56,15 @@ public sealed class Plugin : BasePlugin
         Harmony.CreateAndPatchAll(typeof(Plugin).Assembly);
     }
 
+    /// <summary>Goes on to the next help level.</summary>
+    internal static void ChangeHelp() =>
+        Help.Value = Help.Value switch
+        {
+            HelpLevel.Full => HelpLevel.JumpsOnly,
+            HelpLevel.JumpsOnly => HelpLevel.Off,
+            _ => HelpLevel.Full,
+        };
+
     [HarmonyPatch(typeof(Sidescroller), nameof(Sidescroller.Start))]
     [HarmonyPostfix]
     private static void OnRideStarted(Sidescroller __instance) =>

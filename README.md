@@ -42,7 +42,9 @@ One large hint at a time shows the key that matters most right now.
 | Praise | Praise your horse to calm it near something scary. |
 | Select | Switch to the other path at a fork. It appears only when that path is easier or faster for your horse. |
 
-Orange marks on the track bar at the top show every jump that is still ahead. The strip below it shows the next five seconds: each mark moves towards the horse and reaches it when you have to press the jump key. The keys on the strip do the same for changes of pace, with the new pace below them. When a small praise key lights up at the horse, praise can raise its confidence.
+Orange marks on the track bar at the top show every jump that is still ahead. The strip below it shows the next five seconds: each mark moves towards the horse and reaches it when you have to press the jump key. The keys on the strip do the same for changes of pace, with the new pace below them.
+
+A small key beside the confidence bar means that praise can raise your horse's confidence now.
 
 Without a time limit you choose the pace. Hints then come only for a jump, for low strength or near something scary.
 
@@ -60,7 +62,7 @@ The button that corrects the student lights up.
 
 ## Settings
 
-Start the game once with the mod, then edit `BepInEx/config/glockyco.hoofprintbay.ridingprompts.cfg`. You can turn off each kind of hint, choose the help level and change the F8 key.
+Open the game's settings and scroll down to **Riding Prompts**. You can choose the help level there and turn off each kind of hint. To use another key than F8, edit `HelpKey` in `BepInEx/config/glockyco.hoofprintbay.ridingprompts.cfg`.
 
 The names of paces and actions appear in the language of the game. The mod's own words are in German when the game is, and in English otherwise.
 

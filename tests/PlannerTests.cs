@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Xunit;
@@ -42,6 +43,8 @@ public sealed class CalmHintTests : PlannerTests
                     var where = $"{rider}, reaction {reaction} s, overlooks {overlooks}";
                     Assert.True(rides.All(ride => ride.Ride.HasArrived || ride.Ride.IsOutOfStrength || ride.Ride.HasBolted), $"stuck: {where}");
                     Assert.True(rides.Sum(ride => ride.Ride.Falls) == 0, $"falls: {where}");
+                    // A horse may drop to a walk right before a fence, but it must not refuse the same one again and again.
+                    Assert.True(rides.All(ride => ride.Ride.Refusals <= 5), $"up to {rides.Max(ride => ride.Ride.Refusals)} refusals: {where}");
                     var minutes = rides.Sum(ride => ride.Ride.Seconds) / 60f;
                     Assert.True(rides.Sum(ride => ride.Flashes) / minutes < 3f, $"{rides.Sum(ride => ride.Flashes) / minutes:F1} flashing hints per minute: {where}");
                 }
@@ -65,7 +68,7 @@ public sealed class ForecastTests : PlannerTests
                 var plan = Preparation.For(course, rider, 0f);
                 var rides = Ride(course, rider, plan, reaction: 0.35f, overlooks: 0, count: 30);
                 var share = rides.Average(ride => ride.Ride.Succeeded ? 1f : 0f);
-                Assert.True(System.Math.Abs(share - plan.Outlook.FinishChance) < 0.3f, $"{rider}: forecast {plan.Outlook}, but {share:P0} succeeded");
+                Assert.True(Math.Abs(share - plan.Outlook.FinishChance) < 0.3f, $"{rider}: forecast {plan.Outlook}, but {share:P0} succeeded");
             }
         }
     }
@@ -121,6 +124,51 @@ public sealed class GateLessonTests : PlannerTests
             var rider = new Rider(60f, 50f, trust);
             var rides = Ride(course, rider, Preparation.For(course, rider, 0f), reaction: 0.35f, overlooks: 0);
             Assert.True(rides.Count(ride => ride.Ride.Succeeded) >= rides.Count - 1, $"trust {trust}: missed {rides.Average(ride => ride.Ride.MissedGates):F1} gates");
+        }
+    }
+}
+
+public sealed class FreshStartTests : PlannerTests
+{
+    /// <summary>After a refusal or a fall the horse stands close to the fence and needs a new run-up.</summary>
+    [Theory]
+    [MemberData(nameof(CourseNames))]
+    public void AHorseThatStandsBeforeAFenceGetsOverIt(string name)
+    {
+        var course = Find(name);
+        foreach (var (strength, endurance) in Horses)
+        {
+            var rider = new Rider(strength, endurance, 65f);
+            foreach (var jump in course.Jumps)
+            {
+                var start = new RideState(Math.Max(0f, jump.TakeOffAt(Pace.Walk) - 0.4f), Pace.Stand, strength / 2f);
+                var left = course.WithoutScaresBefore(start.Place);
+                var ride = new GuidedRide(left, rider, new Planner(left, rider, 1f), seed: 1, from: start).Ride;
+                Assert.True((ride.HasArrived || ride.IsOutOfStrength) && ride.Refusals <= 2, $"{rider} before the fence at {jump.Place} m: {ride.Refusals} refusals, {ride.State}");
+            }
+        }
+    }
+}
+
+public sealed class StubbornHorseTests : PlannerTests
+{
+    /// <summary>Horses that stop, hurry or dawdle by themselves still get hints that bring them on.</summary>
+    [Theory]
+    [MemberData(nameof(CourseNames))]
+    public void NoTemperLeavesTheRiderStuck(string name)
+    {
+        var course = Find(name);
+        var horses = new[]
+        {
+            new Rider(60f, 50f, 20f),
+            new Rider(60f, 50f, 60f, Temper.Energetic),
+            new Rider(60f, 50f, 60f, Temper.Calm),
+            new Rider(60f, 50f, 60f, Temper.Explosive),
+        };
+        foreach (var rider in horses)
+        {
+            var rides = Ride(course, rider, Preparation.For(course, rider, 0f), reaction: 0.35f, overlooks: 0);
+            Assert.True(rides.All(ride => ride.Ride.HasArrived || ride.Ride.IsOutOfStrength || ride.Ride.HasBolted), $"stuck: {rider}, {rides.Max(ride => ride.Ride.Refusals)} refusals");
         }
     }
 }

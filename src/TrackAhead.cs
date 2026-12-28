@@ -32,7 +32,6 @@ internal sealed class TrackAhead
     private readonly List<RectTransform> _stripMarks = new();
     private readonly List<PaceKey> _faster = new();
     private readonly List<PaceKey> _slower = new();
-    private PaceKey? _praise;
 
     /// <summary>A copy of the player's key with the name of the pace below it.</summary>
     private sealed record PaceKey(RectTransform Root, RectTransform Box, TextMeshProUGUI Text)
@@ -87,8 +86,7 @@ internal sealed class TrackAhead
 
     /// <param name="jumps">Seconds until each jump key is due.</param>
     /// <param name="paces">Seconds until the key for each change of pace is due, with the name of the new pace.</param>
-    /// <param name="praise">Praise helps right now.</param>
-    public void ShowStrip(IReadOnlyList<float> jumps, IReadOnlyList<(float Seconds, string Name, bool Faster)> paces, bool praise)
+    public void ShowStrip(IReadOnlyList<float> jumps, IReadOnlyList<(float Seconds, string Name, bool Faster)> paces)
     {
         _strip.gameObject.SetActive(true);
         for (var i = 0; i < jumps.Count; i++)
@@ -106,14 +104,6 @@ internal sealed class TrackAhead
         }
         HideFrom(_faster, faster);
         HideFrom(_slower, slower);
-
-        if (praise && _praise == null)
-        {
-            _praise = NewKey(_ride.inputRidingPraise);
-            _praise.Root.anchoredPosition = new Vector2(HorseAt, 0f);
-            SetName(_praise, Lang.gs("ui.riding.tutorial.praise"));
-        }
-        _praise?.Root.gameObject.SetActive(praise);
     }
 
     public void HideStrip() => _strip.gameObject.SetActive(false);
@@ -167,21 +157,9 @@ internal sealed class TrackAhead
 
     private PaceKey NewKey(InputActionReference input)
     {
-        var root = new GameObject("RidingPrompts Pace").AddComponent<RectTransform>();
-        root.gameObject.SetActive(false);
-        root.SetParent(_strip, false);
+        var root = Hint.CopyKey(_hintTemplate, _strip, input, KeyHeight);
+        root.name = "RidingPrompts Pace";
         root.anchorMin = root.anchorMax = new Vector2(0f, 0.5f);
-        root.sizeDelta = Vector2.zero;
-        // The game's KeyHintUpdater chooses between these two and finds them by their names.
-        foreach (var name in new[] { "Key", "Space" })
-        {
-            var key = Object.Instantiate(_hintTemplate.transform.Find(name).gameObject, root);
-            key.name = name;
-            Hint.SetKey(key, input);
-            var rect = key.GetComponent<RectTransform>();
-            rect.anchoredPosition = Vector2.zero;
-            rect.localScale = Vector3.one * (KeyHeight / rect.rect.height);
-        }
 
         var box = Object.Instantiate(_hintTemplate.transform.Find("HintDescriptionBG").gameObject, root).GetComponent<RectTransform>();
         var description = box.Find("HintDescriptionText");

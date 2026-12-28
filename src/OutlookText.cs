@@ -22,6 +22,7 @@ internal static class OutlookText
             RideProblem.JumpsTooHigh => $" ({Texts.HighJumps(outlook.JumpsTooHigh)})",
             RideProblem.TooSlow => $" ({Texts.OverTimeLimit})",
             RideProblem.Overworked => $" ({Texts.Overworked})",
+            RideProblem.TooWild => $" ({Texts.TooWild})",
             RideProblem.TooScared => $" ({Texts.TooScared})",
             RideProblem.LowConfidence => $" ({Texts.LowConfidence})",
             RideProblem.Mistakes => $" ({Texts.HardJumps})",

@@ -62,6 +62,26 @@ internal sealed class Hint
         }
     }
 
+    /// <summary>A small, hidden copy of only the key, without the words.</summary>
+    public static RectTransform CopyKey(GameObject template, Transform parent, InputActionReference input, float height)
+    {
+        var root = new GameObject("RidingPrompts Key").AddComponent<RectTransform>();
+        root.gameObject.SetActive(false);
+        root.SetParent(parent, false);
+        root.sizeDelta = Vector2.zero;
+        // The game's KeyHintUpdater chooses between these two and finds them by their names.
+        foreach (var name in new[] { "Key", "Space" })
+        {
+            var key = Object.Instantiate(template.transform.Find(name).gameObject, root);
+            key.name = name;
+            SetKey(key, input);
+            var rect = key.GetComponent<RectTransform>();
+            rect.anchoredPosition = Vector2.zero;
+            rect.localScale = Vector3.one * (height / rect.rect.height);
+        }
+        return root;
+    }
+
     /// <param name="detail">Text after the label, such as the pace to reach and the reason.</param>
     /// <param name="progress">How close the moment to press is, from 0 to 1, where 1 means now.</param>
     /// <param name="title">Replaces the label for a hint that holds the pace instead of changing it.</param>

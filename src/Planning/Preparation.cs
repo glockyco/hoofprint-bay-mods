@@ -5,6 +5,11 @@ namespace RidingPrompts;
 /// <summary>A plan for a ride and what to expect from it.</summary>
 internal sealed record Preparation(Course Course, Rider Rider, Planner Planner, Outlook Outlook, float TimeWeight)
 {
+    /// <summary>Below this chance the time limit is out of reach, so the plan goes for a clean ride instead.</summary>
+    private const float Hopeless = 0.1f;
+
+    private bool _ignoresLimit;
+
     /// <summary>
     /// How much a second may count. A ride with a time limit gets the calmest plan that arrives with
     /// time to spare, because arriving earlier gains nothing.
@@ -44,7 +49,10 @@ internal sealed record Preparation(Course Course, Rider Rider, Planner Planner, 
             if (outlook.Seconds < course.TimeLimit * ShareOfLimit)
                 break;
         }
-        return best!;
+        if (course.Goal != PaceGoal.WithinLimit || best!.Outlook.FinishChance >= Hopeless)
+            return best!;
+        var clean = new Planner(course, rider, weights[0], isRough);
+        return new Preparation(course, rider, clean, RideForecast.Of(course, rider, clean, injuryChance, progress), weights[0]) { _ignoresLimit = true };
     }
 
     /// <summary>
@@ -68,7 +76,8 @@ internal sealed record Preparation(Course Course, Rider Rider, Planner Planner, 
         this with { Outlook = RideForecast.Of(Course, Rider, Planner, injuryChance, progress) };
 
     /// <summary>Whether the plan has become too slow for the time limit and a faster one is left to try.</summary>
-    public bool NeedsMoreHaste => Course.Goal == PaceGoal.WithinLimit && TimeWeight < Reckless && Outlook.Seconds > Course.TimeLimit * 0.97f;
+    public bool NeedsMoreHaste =>
+        !_ignoresLimit && Course.Goal == PaceGoal.WithinLimit && TimeWeight < Reckless && Outlook.Seconds > Course.TimeLimit * 0.97f;
 
     /// <summary>The strength left at the finish if the horse keeps its pace, or 0 when it does not last.</summary>
     public float StrengthAtFinish(in RideState state)

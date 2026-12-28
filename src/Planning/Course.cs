@@ -49,6 +49,9 @@ internal readonly record struct Jump(
         return Math.Clamp((enoughRoom - (pace >= Pace.Gallop ? GallopRoom : Room)) * 2.5f, 0f, 1f);
     }
 
+    /// <summary>Whether a horse at this pace refuses the fence in any case. Only small ones go from a walk.</summary>
+    public bool IsRefusedAt(Pace pace) => pace <= Pace.Walk && (Height > 60 || Airtime > 4);
+
     public bool Suits(Pace pace) => Suited == 0 || (Suited & (1 << (int)pace)) != 0;
 
     /// <summary>The least strength that clears the fence at a pace, or infinity.</summary>
@@ -103,6 +106,20 @@ internal sealed record Course(
         while (next < Jumps.Count && Jumps[next].Place < place)
             next++;
         return next;
+    }
+
+    /// <summary>The course for a horse that has got this far. What it has passed no longer frightens it.</summary>
+    public Course WithoutScaresBefore(float place)
+    {
+        if (Scares.Count == 0 || Scares[0].Place > place)
+            return this;
+        var ahead = new List<Scare>();
+        foreach (var scare in Scares)
+        {
+            if (scare.Place > place)
+                ahead.Add(scare);
+        }
+        return this with { Scares = ahead };
     }
 
     /// <summary>What scary things do to the pace on the way from one place to another. Null means that the horse balks.</summary>
@@ -161,8 +178,24 @@ internal sealed record Course(
     private static float Number(string text) => float.Parse(text, CultureInfo.InvariantCulture);
 }
 
+/// <summary>How a horse changes its pace by itself.</summary>
+internal enum Temper
+{
+    /// <summary>Faster or slower, by chance.</summary>
+    Even,
+
+    /// <summary>Always faster.</summary>
+    Energetic,
+
+    /// <summary>Always slower.</summary>
+    Calm,
+
+    /// <summary>After too little exercise it breaks into a gallop every few seconds, and no key holds it.</summary>
+    Explosive,
+}
+
 /// <summary>The horse at the start of a ride.</summary>
-internal readonly record struct Rider(float MaxStrength, float Endurance, float Trust);
+internal readonly record struct Rider(float MaxStrength, float Endurance, float Trust, Temper Temper = Temper.Even);
 
 /// <summary>Where the horse is and what it does.</summary>
 internal readonly record struct RideState(float Place, Pace Pace, float Strength);

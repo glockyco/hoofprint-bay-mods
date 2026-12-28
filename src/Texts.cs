@@ -28,6 +28,7 @@ internal static class Texts
 
     public static string FinishUnlikely => In("Finish unlikely", "Ziel kaum erreichbar");
     public static string TooWeak => In("too little strength", "zu wenig Kraft");
+    public static string TooWild => In("too much energy, exercise it first", "zu viel Energie, erst bewegen");
     public static string TooScared => In("scared on the way", "erschrickt unterwegs");
     public static string TooSlow => In("too slow", "zu langsam");
     public static string OverTimeLimit => In("over the time limit", "über dem Zeitlimit");
@@ -71,6 +72,17 @@ internal static class Texts
             HelpLevel.JumpsOnly => In("Riding help: jumps only", "Reithilfe: nur Sprünge"),
             _ => In("Riding help: off", "Reithilfe: aus"),
         };
+
+    public static string SettingJumps => In("Show when to jump", "Zeigen, wann du springen sollst");
+    public static string SettingPace => In("Show when to change pace", "Zeigen, wann du das Tempo ändern sollst");
+    public static string SettingPaceWarnings => In("Warn when the horse changes pace by itself", "Warnen, wenn das Pferd selbst das Tempo ändert");
+    public static string SettingScaryThings => In("Help with scary things", "Bei unheimlichen Dingen helfen");
+    public static string SettingPaths => In("Show the better path at a fork", "An Gabelungen den besseren Weg zeigen");
+    public static string SettingPraise => In("Show when praise raises confidence", "Zeigen, wann Lob das Vertrauen stärkt");
+    public static string SettingComingUp => In("Show the jumps ahead at the top", "Kommende Sprünge oben anzeigen");
+    public static string SettingForecast => In("Show the finish chance", "Chance aufs Ziel anzeigen");
+    public static string SettingLessons => In("Help with riding lessons", "Bei Reitstunden helfen");
+    public static string SettingRideLog => In("Save a log of each ride on this computer", "Jeden Ritt auf diesem Computer aufzeichnen");
 
     private static string Seconds(float seconds)
     {

@@ -68,6 +68,18 @@ internal sealed class RidePlan
 
     public float LengthOnBar => _layout.LengthOnBar;
 
+    /// <summary>The horse as the planner needs it.</summary>
+    public static Rider RiderOf(HorseData horse) =>
+        new(
+            horse.GetStrength(true),
+            horse.GetEndurance(true),
+            horse.trust,
+            horse.HasMedicalCondition(MedicalCondition.EXPLOSIVE) ? Temper.Explosive
+                : horse.HasPersonality(Personality.ENERGETIC) ? Temper.Energetic
+                : horse.HasPersonality(Personality.CHILL) ? Temper.Calm
+                : Temper.Even
+        );
+
     /// <summary>What to expect from a ride that has not begun, for the lists.</summary>
     public static float InjuryChanceAtStart(HorseData horse) => horse.exercise >= horse.GetTodaysExhaustionExercise() ? 0.5f : 0f;
 
@@ -92,7 +104,9 @@ internal sealed class RidePlan
 
         var tookOtherPath = TookOtherPath();
         var knowsMoreGates = NoteDrawnGates(watch.State.Place);
-        if (!tookOtherPath && !knowsMoreGates && Time.time < _nextCheck)
+        // A horse that stands may have to go back for a run-up, past things that no longer frighten it.
+        var left = watch.State.Pace <= Pace.Stand ? Now.Course.WithoutScaresBefore(watch.State.Place) : Now.Course;
+        if (!tookOtherPath && !knowsMoreGates && left == Now.Course && Time.time < _nextCheck)
             return;
         _nextCheck = Time.time + SecondsBetweenChecks;
 
@@ -100,8 +114,8 @@ internal sealed class RidePlan
         var (now, rider, progress, injury) = (Now, RiderNow(), watch.Progress, InjuryChance(watch.State.Place));
         if (tookOtherPath)
             _layout = Lay();
-        var course = tookOtherPath || knowsMoreGates ? _layout.Describe(_rolled, _drawnGates) : now.Course;
-        var isNew = tookOtherPath || knowsMoreGates || Math.Abs(rider.Trust - now.Rider.Trust) >= 8f || RideRules.Presses(rider.Trust) != RideRules.Presses(now.Rider.Trust);
+        var course = tookOtherPath || knowsMoreGates ? _layout.Describe(_rolled, _drawnGates) : left;
+        var isNew = tookOtherPath || knowsMoreGates || left != now.Course || Math.Abs(rider.Trust - now.Rider.Trust) >= 8f || RideRules.Presses(rider.Trust) != RideRules.Presses(now.Rider.Trust);
         _work = Task.Run(() =>
         {
             if (isNew)
@@ -125,7 +139,7 @@ internal sealed class RidePlan
         return isNew;
     }
 
-    private Rider RiderNow() => new(_horse.GetStrength(true), _horse.GetEndurance(true), _horse.trust);
+    private Rider RiderNow() => RiderOf(_horse);
 
     private CourseLayout Lay()
     {

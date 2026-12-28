@@ -7,14 +7,21 @@ namespace RidingPrompts.Tests;
 internal sealed class GuidedRide
 {
     private readonly SteadyChoice _steady = new();
+    private readonly PlanRenewal _renewal;
+    private Guide _guide;
+    private Planner _planner;
     private PaceChange? _before;
     private float _since;
     private readonly float[] _last = [float.NegativeInfinity, float.NegativeInfinity];
 
-    public GuidedRide(Course course, Rider rider, Planner planner, int seed, float reaction = 0.35f, double overlooks = 0)
+    public GuidedRide(Course course, Rider rider, Planner planner, int seed, float reaction = 0.35f, double overlooks = 0, RideState? from = null)
     {
-        var guide = new Guide(course, rider, planner);
-        Ride = new SimulatedRide(course, rider, new Random(seed), (ride, time) => Follow(course, guide, ride, time)) { Lateness = reaction, Overlooks = overlooks, Story = Story };
+        _guide = new Guide(course, rider, planner);
+        _renewal = new PlanRenewal(course, rider, planner.TimeWeight, planner.IsRough);
+        _planner = planner;
+        Ride = new SimulatedRide(course, rider, new Random(seed), (ride, time) => Follow(course, rider, ride, time)) { Lateness = reaction, Overlooks = overlooks, Story = Story };
+        if (from is { } start)
+            Ride.Continue(new RideProgress(start, 0f, 0, 0, 0, 0));
         Ride.Finish();
     }
 
@@ -33,11 +40,17 @@ internal sealed class GuidedRide
     public float HintSeconds { get; private set; }
 
     /// <summary>The next step as soon as the hint for it is on the screen.</summary>
-    private Pace? Follow(Course course, Guide guide, SimulatedRide ride, float time)
+    private Pace? Follow(Course course, Rider rider, SimulatedRide ride, float time)
     {
         var state = ride.Soon;
-        var ahead = guide.Changes(state, ride.Busy, 3f);
-        var hint = guide.Hint(state, ride.Busy, ahead);
+        var ahead = _guide.Changes(state, ride.Busy, 3f);
+        if (ahead.Count > 0 && ahead[0].Pace == Pace.BackUp && _renewal.For(ride.State.Place) is { } renewed && renewed != _planner)
+        {
+            _planner = renewed;
+            _guide = new Guide(renewed.Course, rider, renewed);
+            ahead = _guide.Changes(state, ride.Busy, 3f);
+        }
+        var hint = _guide.Hint(state, ride.Busy, ahead);
         var next = course.NextJump(state.Place + (ride.Busy > 0f ? 2f : 0f));
         var toJump = next < course.Jumps.Count && state.Pace >= Pace.Walk
             ? (course.Jumps[next].TakeOffAt(state.Pace) - state.Place) / RideRules.Speed(state.Pace)

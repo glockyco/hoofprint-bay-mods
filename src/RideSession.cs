@@ -11,9 +11,6 @@ namespace RidingPrompts;
 /// </summary>
 internal sealed class RideSession
 {
-    /// <summary>Above this trust praise after a change of pace gains too little.</summary>
-    private const int TrustWorthRaising = 50;
-
     /// <summary>The horse's own change of pace is worth stopping when it costs this many seconds.</summary>
     private const float WorthKeeping = 2f;
 
@@ -25,6 +22,7 @@ internal sealed class RideSession
     private readonly RidePlan _plan;
     private readonly HintBoard _board;
     private readonly TrackAhead _trackAhead;
+    private readonly PraiseMark _praiseMark;
     private readonly Forecast _forecast;
     private readonly MistakeNotes _notes;
     private readonly RideLog? _log;
@@ -44,6 +42,7 @@ internal sealed class RideSession
         _plan = new RidePlan(ride);
         _board = new HintBoard(ride, tutorial);
         _trackAhead = new TrackAhead(ride, tutorial.hintFaster);
+        _praiseMark = new PraiseMark(ride, tutorial.hintFaster);
         _forecast = new Forecast(tutorial.hintFaster, ride);
         if (Plugin.RideLog.Value)
             _log = new RideLog(ride, _plan, _watch);
@@ -73,6 +72,7 @@ internal sealed class RideSession
             : new List<PaceChange>();
         var isSlowingDown = ShowHint(ahead);
         ShowStrip(ahead);
+        _praiseMark.Update(Plugin.Praise.Value && Plugin.Help.Value == HelpLevel.Full);
         ShowForecast(isSlowingDown);
     }
 
@@ -133,8 +133,13 @@ internal sealed class RideSession
         return kind == HintKind.Slower;
     }
 
+    /// <summary>Until the jump key is due. A horse that would refuse anyway gets no such hint, because each try costs it trust.</summary>
     private float JumpSeconds() =>
-        Plugin.Jumps.Value && _watch.Next is { } next && _ride.currentGait >= Gait.WALK && !DataManager.i.settings.autoJump
+        Plugin.Jumps.Value
+        && _watch.Next is { } next
+        && _ride.currentGait >= Gait.WALK
+        && !DataManager.i.settings.autoJump
+        && !FenceReader.Read(next, 0f).IsRefusedAt(_watch.Soon.Pace)
             ? Math.Max(0f, _watch.SecondsToKey(next))
             : float.PositiveInfinity;
 
@@ -145,7 +150,7 @@ internal sealed class RideSession
     private bool WillReachItself(Pace pace) => WillChangeItself() && (int)pace - (int)_ride.currentGait == (_ride.unplannedGaitChangeFaster ? 1 : -1);
 
     private bool WillChangeItself() =>
-        _ride.showedGaitChangeWarning && !_ride.isExplosive && _ride.currentGait >= Gait.WALK && Time.time < _ride.timestampNextUnplannedGaitChange;
+        _ride.showedGaitChangeWarning && !_ride.isExplosive && Time.time < _ride.timestampNextUnplannedGaitChange;
 
     /// <summary>The key against the horse's own change of pace cancels it. It matters only when that change hurts.</summary>
     private HintKind KeepPace()
@@ -154,7 +159,7 @@ internal sealed class RideSession
             return HintKind.None;
         var state = _watch.State;
         var faster = _ride.unplannedGaitChangeFaster;
-        if (faster ? state.Pace >= _plan.Now.Course.Fastest : state.Pace <= Pace.Walk)
+        if (faster ? state.Pace >= _plan.Now.Course.Fastest : state.Pace <= Pace.BackUp)
             return HintKind.None;
         var after = state with { Pace = faster ? state.Pace + 1 : state.Pace - 1 };
         if (_plan.Now.Planner.Cost(after) < _plan.Now.Planner.Cost(state) + WorthKeeping)
@@ -228,20 +233,8 @@ internal sealed class RideSession
                 from = change.Pace;
             }
         }
-        _trackAhead.ShowStrip(jumps, paces, CanPraise());
+        _trackAhead.ShowStrip(jumps, paces);
     }
-
-    /// <summary>
-    /// The game rewards praise within a second of a change of pace, at most every three seconds. It is a
-    /// small gain, so it gets only a small key on the strip.
-    /// </summary>
-    private bool CanPraise() =>
-        Plugin.Praise.Value
-        && Plugin.Help.Value == HelpLevel.Full
-        && _ride.horse.mood == Mood.NORMAL
-        && _ride.horse.Data.trust < TrustWorthRaising
-        && Time.time < _ride.timestampLastCorrectGaitChange + 1f
-        && Time.time > _ride.timestampLastPraise + 3f;
 
     private void ShowForecast(bool isSlowingDown)
     {
@@ -259,6 +252,7 @@ internal sealed class RideSession
     {
         _board.Show(HintKind.None, "", "", 1f);
         _trackAhead.Hide();
+        _praiseMark.Update(false);
         _forecast.ShowOnly(
             Time.time < _messageUntil ? Texts.HelpChanged(Plugin.Help.Value)
             : Plugin.Help.Value != HelpLevel.Off ? _notes.Review()
@@ -268,12 +262,7 @@ internal sealed class RideSession
 
     private void ChangeHelp()
     {
-        Plugin.Help.Value = Plugin.Help.Value switch
-        {
-            HelpLevel.Full => HelpLevel.JumpsOnly,
-            HelpLevel.JumpsOnly => HelpLevel.Off,
-            _ => HelpLevel.Full,
-        };
+        Plugin.ChangeHelp();
         _messageUntil = Time.time + 2f;
         _log?.Event("help", Plugin.Help.Value.ToString());
     }

@@ -48,7 +48,7 @@ internal sealed class SimulatedRide
     }
 
     /// <summary>From the advice to the first press.</summary>
-    public float Lateness { get; init; } = 0.1f;
+    public float Lateness { get; init; } = 0.2f;
 
     /// <summary>The share of hints that the rider does not notice at first.</summary>
     public double Overlooks { get; init; }
@@ -222,7 +222,7 @@ internal sealed class SimulatedRide
     private bool TakeOff(in Jump jump)
     {
         var cost = jump.Cost(State.Pace, State.Strength);
-        if (State.Strength < cost || _rider.Trust < RideRules.ConfidentTrust && _random.NextDouble() < RideRules.RefusalChance)
+        if (State.Strength < cost || jump.IsRefusedAt(State.Pace) || _rider.Trust < RideRules.ConfidentTrust && _random.NextDouble() < RideRules.RefusalChance)
         {
             Refusals++;
             Note("REFUSAL");
@@ -242,11 +242,33 @@ internal sealed class SimulatedRide
         return true;
     }
 
+    /// <summary>What the horse does by itself from time to time, if the rider does not stop it.</summary>
     private void FollowOwnIdea()
     {
-        if (State.Pace < Pace.Walk || _random.NextDouble() < HoldsTheHorse)
+        if (_rider.Temper == Temper.Explosive)
+        {
+            State = State with { Pace = _course.Fastest };
+            Note("breaks into a gallop");
             return;
-        var pace = (Pace)Math.Clamp((int)State.Pace + (_random.Next(2) == 0 ? 1 : -1), (int)Pace.Walk, (int)_course.Fastest);
+        }
+        if (_rider.Trust < RideRules.ConfidentTrust)
+        {
+            if (State.Pace == Pace.Stand)
+                return;
+            State = State with { Pace = Pace.Stand };
+            (Busy, _flight, IsChanging) = (Scare.BalkSeconds, Scare.BalkSeconds, false);
+            Note("stops by itself");
+            return;
+        }
+        if (_random.NextDouble() < HoldsTheHorse)
+            return;
+        var isFaster = _rider.Temper switch
+        {
+            Temper.Energetic => true,
+            Temper.Calm => false,
+            _ => _random.Next(2) == 0,
+        };
+        var pace = (Pace)Math.Clamp((int)State.Pace + (isFaster ? 1 : -1), (int)Pace.BackUp, (int)_course.Fastest);
         if (pace == State.Pace)
             return;
         State = State with { Pace = pace };
@@ -257,6 +279,8 @@ internal sealed class SimulatedRide
     {
         if (_rider.Trust >= 98f)
             return float.PositiveInfinity;
+        if (_rider.Temper == Temper.Explosive)
+            return Seconds + _random.Next(2, Math.Max(3, (int)(_rider.Trust / 10f)));
         var least = Math.Max(4f, _rider.Trust / 4f - 15f);
         var most = Math.Max(10f, _rider.Trust / 4f - 2f);
         return Seconds + least + (most - least) * (float)_random.NextDouble();
