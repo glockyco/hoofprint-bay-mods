@@ -1,74 +1,86 @@
-using System;
-using System.Diagnostics;
+using System.Collections.Generic;
 using System.Linq;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace RidingPrompts.Tests;
 
-public sealed class PlannerTests(ITestOutputHelper output)
+/// <summary>Rides every course of the game with the hints, on horses and with riders of all kinds.</summary>
+public abstract class PlannerTests
 {
-    private const int Any = 0b111000, Canter = 0b10000, Gallop = 0b100000;
+    protected const int RidesEach = 6;
 
-    private static Jump Fence(float place, int height, int airtime, int suited, float takeOff = -2.3f) =>
-        new(place, height, airtime, 0, suited, takeOff, takeOff - 0.5f, -1.2f);
+    private protected static readonly (float Strength, float Endurance)[] Horses = [(25f, 15f), (60f, 50f), (95f, 90f)];
+    private protected static readonly float[] Trusts = [40f, 60f, 90f];
 
-    /// <summary>Places from a recorded ride on the fourth forest trail.</summary>
-    internal static readonly Course Trail4 = new(
-        220f,
-        PaceGoal.Free,
-        0f,
-        [
-            Fence(14f, 60, 4, Any), Fence(45f, 60, 4, Any), Fence(57f, 90, 4, Canter), Fence(85f, 90, 4, Gallop, -1.9f),
-            Fence(105f, 120, 4, Canter), Fence(113f, 90, 6, Canter), Fence(146f, 90, 4, Gallop, -1.9f), Fence(164f, 90, 6, Gallop, -2f),
-            Fence(188f, 60, 4, Any), Fence(203f, 60, 4, Any), Fence(211f, 90, 4, Any), Fence(218f, 120, 6, Canter),
-        ],
-        [],
-        []
-    );
+    /// <summary>Seconds from seeing a hint to pressing the key, and the share of hints that go unnoticed at first.</summary>
+    private protected static readonly (float Reaction, double Overlooks)[] Riders = [(0.25f, 0), (0.35f, 0), (0.5f, 0), (0.35f, 0.15)];
 
+    public static IEnumerable<object[]> CourseNames => Courses.All.Select(course => new object[] { course.Name }).Distinct();
+
+    private protected static Course Find(string name) => Courses.All.First(course => course.Name == name).Course;
+
+    private protected static List<GuidedRide> Ride(Course course, Rider rider, Preparation plan, float reaction, double overlooks, int count = RidesEach) =>
+        Enumerable.Range(0, count).Select(seed => new GuidedRide(course, rider, plan.Planner, seed, reaction, overlooks)).ToList();
+}
+
+public sealed class CalmHintTests : PlannerTests
+{
     [Theory]
-    [InlineData(20, 10, 40, 0f)]
-    [InlineData(20, 10, 60, 0f)]
-    [InlineData(35, 5, 25, 0f)]
-    [InlineData(80, 60, 60, 0f)]
-    [InlineData(80, 60, 60, 1f)]
-    [InlineData(20, 10, 40, 1f)]
-    public void Trail(float strength, float endurance, float trust, float timeWeight)
+    [MemberData(nameof(CourseNames))]
+    public void HintsAreCalmAndNeverLeaveTheRiderStuck(string name)
     {
-        var rider = new Rider(strength, endurance, trust);
-        var watch = Stopwatch.StartNew();
-        var planner = new Planner(Trail4, rider, timeWeight);
-        var solve = watch.Elapsed.TotalMilliseconds;
-        for (var seed = 0; seed < 3; seed++)
+        var course = Find(name);
+        foreach (var (strength, endurance) in Horses)
         {
-            var guided = new GuidedRide(Trail4, rider, planner, seed);
-            var ride = guided.Ride;
-            output.WriteLine($"RIDE {strength}/{endurance}/{trust} w={timeWeight}: solve {solve:F0} ms, {(ride.Succeeded ? "ok" : "FAILED")} {ride.Seconds:F0} s, knocks {ride.Knocks}, refusals {ride.Refusals}, falls {ride.Falls}, hints {guided.Hints}, flashes {guided.Flashes}, reversals {guided.Reversals}, visible {guided.HintSeconds / ride.Seconds:P0}");
-            if (seed == 0)
-                foreach (var line in guided.Story)
-                    output.WriteLine("  " + line);
+            foreach (var trust in Trusts)
+            {
+                var rider = new Rider(strength, endurance, trust);
+                var plan = Preparation.For(course, rider, 0f);
+                foreach (var (reaction, overlooks) in Riders)
+                {
+                    var rides = Ride(course, rider, plan, reaction, overlooks);
+                    var where = $"{rider}, reaction {reaction} s, overlooks {overlooks}";
+                    Assert.True(rides.All(ride => ride.Ride.HasArrived || ride.Ride.IsOutOfStrength), $"stuck: {where}");
+                    Assert.True(rides.Sum(ride => ride.Ride.Falls) == 0, $"falls: {where}");
+                    var minutes = rides.Sum(ride => ride.Ride.Seconds) / 60f;
+                    Assert.True(rides.Sum(ride => ride.Flashes) / minutes < 3f, $"{rides.Sum(ride => ride.Flashes) / minutes:F1} flashing hints per minute: {where}");
+                }
+            }
         }
-        watch.Restart();
-        var outlook = RideForecast.Of(Trail4, rider, planner, 0f);
-        output.WriteLine($"RIDE   {outlook} in {watch.Elapsed.TotalMilliseconds:F0} ms");
     }
 }
 
-public sealed class PreparationSpeed(ITestOutputHelper output)
+public sealed class ForecastTests : PlannerTests
 {
-    [Fact]
-    public void Lists()
+    [Theory]
+    [MemberData(nameof(CourseNames))]
+    public void TheForecastComesTrueForTheUsualRider(string name)
     {
-        var rider = new Rider(80, 60, 60);
-        for (var i = 0; i < 4; i++)
+        var course = Find(name);
+        foreach (var (strength, endurance) in Horses)
         {
-            var watch = Stopwatch.StartNew();
-            var rough = Preparation.For(PlannerTests.Trail4, rider, 0f, isRough: true);
-            var a = watch.Elapsed.TotalMilliseconds;
-            watch.Restart();
-            var fine = Preparation.For(PlannerTests.Trail4, rider, 0f);
-            output.WriteLine($"RIDE rough {a:F0} ms {rough.Outlook}\nRIDE fine {watch.Elapsed.TotalMilliseconds:F0} ms {fine.Outlook}");
+            foreach (var trust in Trusts)
+            {
+                var rider = new Rider(strength, endurance, trust);
+                var plan = Preparation.For(course, rider, 0f);
+                var rides = Ride(course, rider, plan, reaction: 0.35f, overlooks: 0, count: 30);
+                var share = rides.Average(ride => ride.Ride.Succeeded ? 1f : 0f);
+                Assert.True(System.Math.Abs(share - plan.Outlook.FinishChance) < 0.3f, $"{rider}: forecast {plan.Outlook}, but {share:P0} succeeded");
+            }
         }
+    }
+}
+
+public sealed class StrongHorseTests : PlannerTests
+{
+    [Theory]
+    [MemberData(nameof(CourseNames))]
+    public void AStrongHorseFinishesTheCourse(string name)
+    {
+        var course = Find(name);
+        var rider = new Rider(100f, 100f, 90f);
+        var rides = Ride(course, rider, Preparation.For(course, rider, 0f), reaction: 0.35f, overlooks: 0, count: 20);
+
+        Assert.True(rides.Count(ride => ride.Ride.Succeeded) >= 18, $"{rides.Count(ride => ride.Ride.Succeeded)} of 20, {rides.Average(ride => ride.Ride.Seconds):F0} s of {course.TimeLimit}, {rides.Average(ride => ride.Ride.Knocks):F1} knocks");
     }
 }

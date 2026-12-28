@@ -59,10 +59,11 @@ internal sealed class RideLog
         // The course itself, so that the ride can be repeated in a test.
         foreach (var line in plan.Now.Course.Write().TrimEnd().Split('\n'))
             _file.WriteLine("#= " + line);
-        _file.WriteLine("time,distance_left,jumps_left,gait,target,strength,model_strength,trust,predicted_time,slowest_frame_ms");
+        _file.WriteLine("time,distance_left,jumps_left,gait,target,strength,model_strength,trust,predicted_time,slowest_frame_ms,place,correction");
     }
 
     /// <summary>Notes the hint when it appears, changes or disappears.</summary>
+    /// <param name="isDue">Whether the bar of a jump is full. All other hints appear when their key is due.</param>
     public void Shown(HintKind kind, bool isDue, string detail, string reason)
     {
         var isAction = kind is HintKind.Jump or HintKind.OtherPath or HintKind.Praise;
@@ -73,7 +74,7 @@ internal sealed class RideLog
             HintKind.KeepWithSlower => "Slower",
             _ => kind.ToString(),
         };
-        var text = isAction ? (kind == HintKind.Jump && isDue ? "Jump now" : name) : $"{name} {(isDue ? "now" : "soon")} {detail.TrimStart(':', ' ')} {reason}";
+        var text = isAction ? (kind == HintKind.Jump && isDue ? "Jump now" : name) : $"{name} now {detail.TrimStart(':', ' ')} {reason}";
         Shown("pace", kind == HintKind.None || isAction ? "none" : text);
         Shown("action", isAction ? text : "none");
     }
@@ -132,7 +133,7 @@ internal sealed class RideLog
         _worstStrengthError = Math.Max(_worstStrengthError, Math.Abs(_modelStrength - _ride.currentStrength));
         _file.WriteLine(
             FormattableString.Invariant(
-                $"{Time.time - _opened:F2},{_plan.Now.Course.Length - _watch.State.Place:F1},{_plan.Now.Course.Jumps.Count - _plan.Now.Course.NextJump(_watch.State.Place)},{_ride.currentGait},{_shown.GetValueOrDefault("pace", "none").Split(' ')[0]},{_ride.currentStrength:F1},{_modelStrength:F1},{_ride.horse.Data.trust},{_plan.Now.Outlook.Seconds:F1},{_slowestFrame * 1000f:F0}"
+                $"{Time.time - _opened:F2},{_plan.Now.Course.Length - _watch.State.Place:F1},{_plan.Now.Course.Jumps.Count - _plan.Now.Course.NextJump(_watch.State.Place)},{_ride.currentGait},{_shown.GetValueOrDefault("pace", "none").Split(' ')[0]},{_ride.currentStrength:F1},{_modelStrength:F1},{_ride.horse.Data.trust},{_plan.Now.Outlook.Seconds:F1},{_slowestFrame * 1000f:F0},{_watch.State.Place:F2},{_watch.Correction:F2}"
             )
         );
         _slowestFrame = 0f;

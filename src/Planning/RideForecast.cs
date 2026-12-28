@@ -17,7 +17,7 @@ internal enum RideProblem
 
 /// <summary>What to expect from a ride if the player follows the hints.</summary>
 /// <param name="FinishChance">The share of rides that the game counts as a success.</param>
-/// <param name="Seconds">The usual time of the whole ride.</param>
+/// <param name="Seconds">The usual time of the rides that arrive, or infinity if none does.</param>
 /// <param name="JumpsTooHigh">Jumps that the horse cannot clear even with full strength.</param>
 /// <param name="Problem">The main reason why the ride may fail or cost penalties.</param>
 internal readonly record struct Outlook(float FinishChance, float Seconds, float TimeLimit, int JumpsTooHigh, RideProblem Problem);
@@ -38,11 +38,12 @@ internal static class RideForecast
         var times = new List<float>();
         for (var i = 0; i < rides; i++)
         {
-            var ride = new SimulatedRide(course, rider, random, (state, _) => planner.Advise(state)) { Tick = 0.1f };
+            var ride = new SimulatedRide(course, rider, random, (ride, _) => ride.Busy > 0f ? null : planner.Advise(ride.State)) { Tick = 0.1f };
             if (progress is { } begun)
                 ride.Continue(begun);
             ride.Finish();
-            times.Add(ride.HasArrived ? ride.Seconds : float.PositiveInfinity);
+            if (ride.HasArrived)
+                times.Add(ride.Seconds);
             if (ride.Succeeded)
                 succeeded++;
             if (!ride.HasArrived)
@@ -71,7 +72,7 @@ internal static class RideForecast
             : refused > often || rider.Trust < RideRules.ConfidentTrust && course.Jumps.Count > 0 ? RideProblem.LowConfidence
             : knocked > often ? RideProblem.Mistakes
             : RideProblem.None;
-        return new Outlook((float)succeeded / rides * (1f - injuryChance), times[rides / 2], course.TimeLimit, tooHigh, problem);
+        return new Outlook((float)succeeded / rides * (1f - injuryChance), times.Count > 0 ? times[times.Count / 2] : float.PositiveInfinity, course.TimeLimit, tooHigh, problem);
     }
 
     private static bool CanEverClear(in Jump jump, float maxStrength)

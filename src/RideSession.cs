@@ -14,9 +14,6 @@ internal sealed class RideSession
     /// <summary>Above this trust praise after a change of pace gains too little.</summary>
     private const int TrustWorthRaising = 50;
 
-    /// <summary>A hint appears only when it has been wanted this long.</summary>
-    private const float SteadySeconds = 0.15f;
-
     /// <summary>The horse's own change of pace is worth stopping when it costs this many seconds.</summary>
     private const float WorthKeeping = 2f;
 
@@ -32,8 +29,7 @@ internal sealed class RideSession
     private readonly MistakeNotes _notes;
     private readonly RideLog? _log;
     private float _messageUntil;
-    private HintKind _wanted;
-    private float _wantedSince;
+    private readonly SteadyChoice _steady = new();
     private int _presses = 1;
     private Fork? _comparedFork;
     private bool _comparedAlternate;
@@ -94,14 +90,17 @@ internal sealed class RideSession
             fear.Hint,
             _watch.State.Pace,
             full && change is { } wish && !IsTakingLastStep(wish.Pace) ? change : null,
+            full && ahead.Count > 0 && !IsTakingLastStep(ahead[0].Pace) ? ahead[0].Seconds : float.PositiveInfinity,
             jumpSeconds,
             full && Plugin.PaceWarnings.Value ? KeepPace() : HintKind.None,
             _watch.Busy > 0f,
             full && Plugin.Paths.Value && AdvantageOfOtherPath() != PathAdvantage.None
         );
-        var kind = Steady(canAct ? HintChoice.Choose(demands) : HintKind.None);
+        if (_steady.Want(canAct ? HintChoice.Choose(demands) : HintKind.None, Time.time))
+            _presses = _ride.numTapsRequiredForGaitChange;
+        var kind = _steady.At(Time.time);
 
-        var (detail, reason, isDue) = ("", "", true);
+        var (detail, reason) = ("", "");
         if (kind is HintKind.Faster or HintKind.Slower or HintKind.BackUp)
         {
             if (fear.IsScared)
@@ -112,7 +111,6 @@ internal sealed class RideSession
                 if (_presses > 1)
                     detail += $" ({_presses}x)";
                 reason = Describe(next.Reason);
-                isDue = next.Seconds <= 0.05f;
             }
         }
         else if (kind is HintKind.KeepWithFaster or HintKind.KeepWithSlower)
@@ -125,23 +123,8 @@ internal sealed class RideSession
         }
         var progress = 1f - Mathf.Clamp01(jumpSeconds / HintChoice.JumpLeadSeconds);
         _board.Show(kind, detail, reason, kind == HintKind.Jump ? progress : 1f);
-        _log?.Shown(kind, isDue && (kind != HintKind.Jump || progress >= 1f), detail, reason);
+        _log?.Shown(kind, kind != HintKind.Jump || progress >= 1f, detail, reason);
         return kind == HintKind.Slower;
-    }
-
-    /// <summary>
-    /// Waits a moment before a new kind of hint, so that nothing flashes up for an instant. A jump comes
-    /// at once, because its bar has to start on time.
-    /// </summary>
-    private HintKind Steady(HintKind kind)
-    {
-        if (kind != _wanted)
-        {
-            _wanted = kind;
-            _wantedSince = Time.time;
-            _presses = _ride.numTapsRequiredForGaitChange;
-        }
-        return kind == HintKind.Jump || Time.time >= _wantedSince + SteadySeconds ? kind : HintKind.None;
     }
 
     private float JumpSeconds() =>

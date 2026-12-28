@@ -18,10 +18,12 @@ internal sealed class RidePlan
     private readonly bool _startsOverworked;
     private readonly List<(SidescrollerObstacle, float)> _rolled;
     private readonly Dictionary<(int Round, int Fork), bool> _choices = new();
+    private readonly List<Gate> _gates = new();
     private readonly JumpMap _jumpMap;
     private CourseLayout _layout;
     private Task<Preparation>? _work;
     private float _nextCheck;
+    private Fork? _passedFork;
 
     public RidePlan(Sidescroller ride)
     {
@@ -39,8 +41,10 @@ internal sealed class RidePlan
         // A fixed course has its jumps in the same way, but knows them from the start.
         if (ride.selectedCourse.obstaclesForProceduralGeneration.Length == 0)
             _rolled.Clear();
+        foreach (var gate in ride.currentCourseGaitGates)
+            _gates.Add(new Gate(gate.transform.position.x - ride.horse.transform.position.x, (Pace)(int)gate.requiredGait));
         _jumpMap = _layout.MapJumps(_rolled);
-        Now = Preparation.For(_layout.Describe(_rolled), RiderNow(), InjuryChance(0f));
+        Now = Preparation.For(_layout.Describe(_rolled, _gates), RiderNow(), InjuryChance(0f));
         Guide = new Guide(Now.Course, Now.Rider, Now.Planner);
     }
 
@@ -79,7 +83,7 @@ internal sealed class RidePlan
 
         // Only plain numbers go to the other thread, because it must not touch the game.
         var (now, rider, progress, injury) = (Now, RiderNow(), watch.Progress, InjuryChance(watch.State.Place));
-        var course = tookOtherPath ? (_layout = Lay()).Describe(_rolled) : now.Course;
+        var course = tookOtherPath ? (_layout = Lay()).Describe(_rolled, _gates) : now.Course;
         var isNew = tookOtherPath || Math.Abs(rider.Trust - now.Rider.Trust) >= 8f || RideRules.Presses(rider.Trust) != RideRules.Presses(now.Rider.Trust);
         _work = Task.Run(() =>
         {
@@ -109,11 +113,11 @@ internal sealed class RidePlan
     private bool TookOtherPath()
     {
         var fork = RidePrompts.ReachedFork;
-        if (fork == null || fork.sge.nextGroundInstance == null || fork.sge.instantiatedFromPrefab == null)
+        // Each round has forks of its own, and the last one of a round stays known into the next.
+        if (fork == null || fork == _passedFork || fork.sge.nextGroundInstance == null || fork.sge.instantiatedFromPrefab == null)
             return false;
+        _passedFork = fork;
         var key = (_ride.currentRound - 1, fork.sge.instantiatedFromPrefab.GetInstanceID());
-        if (_choices.ContainsKey(key))
-            return false;
         _choices[key] = fork.goAlternate;
         return _layout.Choice(key.Item1, key.Item2) is { } planned && planned != fork.goAlternate;
     }

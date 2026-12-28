@@ -93,7 +93,10 @@ internal sealed class CourseLayout
     /// The jumps of a rolled course with their places in the first round, once the game has placed them.
     /// Before that they are spread evenly.
     /// </param>
-    public Course Describe(IReadOnlyList<(SidescrollerObstacle Obstacle, float Place)>? placed = null)
+    /// <param name="standingGates">
+    /// The gates of the first round, once the ride has begun. Some lessons draw their paces at the start.
+    /// </param>
+    public Course Describe(IReadOnlyList<(SidescrollerObstacle Obstacle, float Place)>? placed = null, IReadOnlyList<Gate>? standingGates = null)
     {
         var jumps = new List<Jump>(_jumps);
         for (var round = 0; round < _course.numRounds; round++)
@@ -109,8 +112,8 @@ internal sealed class CourseLayout
         for (var round = 0; round < _course.numRounds; round++)
         {
             // A gate counts when the horse's front legs reach it.
-            foreach (var gate in _course.gaitGates)
-                gates.Add(new Gate(_roundLength * round + gate.distanceFromStart - 0.62f, (Pace)(int)gate.prefab.requiredGait));
+            foreach (var gate in standingGates ?? PlannedGates())
+                gates.Add(gate with { Place = _roundLength * round + gate.Place - 0.62f });
         }
         gates.Sort((a, b) => a.Place.CompareTo(b.Place));
 
@@ -120,6 +123,18 @@ internal sealed class CourseLayout
             : PaceGoal.Free;
         var fastest = _course.mode == SidescrollerMode.LUNGEING ? Pace.Canter : Pace.Gallop;
         return new Course(_length, goal, TimeLimit, jumps, gates, _scary, fastest, _course.isEquitation);
+    }
+
+    /// <summary>Without those whose pace nobody knows yet.</summary>
+    private List<Gate> PlannedGates()
+    {
+        var gates = new List<Gate>();
+        foreach (var gate in _course.gaitGates)
+        {
+            if (gate.prefab.requiredGait >= Gait.STAND)
+                gates.Add(new Gate(gate.distanceFromStart, (Pace)(int)gate.prefab.requiredGait));
+        }
+        return gates;
     }
 
     /// <summary>Where the jumps of the ride are on the progress bar.</summary>

@@ -32,6 +32,9 @@ internal sealed class RideWatch
     /// <summary>The place on the planned course, the pace and the strength.</summary>
     public RideState State { get; private set; }
 
+    /// <summary>The metres by which the track differs from the plan. Large values mean a wrong plan.</summary>
+    public float Correction => _correction;
+
     /// <summary>The jump in front of the horse that it can still take, or null.</summary>
     public SidescrollerObstacle? Next { get; private set; }
 
@@ -65,7 +68,7 @@ internal sealed class RideWatch
         if (Jumped != null)
         {
             JumpedAfter = -_timing.DistanceToTakeOff(Jumped, _ride.currentGait) / _ride.movementSpeed;
-            _obeysFrom = Time.time + RideRules.ClearSeconds(Jumped.idealAirtime);
+            _obeysFrom = Time.time + RideRules.ReadySeconds(Jumped.idealAirtime, _ride.horse.Data.trust);
             _jumpedOver = Jumped;
             Next = FindNext();
         }

@@ -22,6 +22,7 @@ internal enum HintKind
 /// <param name="IsScared">Something scary is near, and only Scary counts, even if it is None.</param>
 /// <param name="Scary">What helps with it.</param>
 /// <param name="Change">The next change of pace that the guide wants to show, or null.</param>
+/// <param name="ChangeSeconds">Until the next planned change of pace, which may be too far away for a hint, or infinity.</param>
 /// <param name="JumpSeconds">Until the jump key is due, or infinity.</param>
 /// <param name="Keep">The key that keeps the pace, if the horse is about to change it for the worse.</param>
 internal readonly record struct Demands(
@@ -29,6 +30,7 @@ internal readonly record struct Demands(
     HintKind Scary,
     Pace Current,
     PaceChange? Change,
+    float ChangeSeconds,
     float JumpSeconds,
     HintKind Keep,
     bool IsFlying,
@@ -43,13 +45,14 @@ internal static class HintChoice
 
     public static HintKind Choose(in Demands demands)
     {
-        var isJumpNear = demands.JumpSeconds < JumpLeadSeconds;
-        // In the air no other key does anything, but the next jump of a combination may be close.
-        if (demands.IsFlying)
-            return isJumpNear ? HintKind.Jump : HintKind.None;
-        if (demands.IsScared)
+        // What is due first comes first, so a jump waits for a change of pace that belongs before it.
+        var isJumpNear = demands.JumpSeconds < JumpLeadSeconds && demands.JumpSeconds <= demands.ChangeSeconds;
+        if (demands.IsScared && !demands.IsFlying)
             return demands.Scary;
-        // The plan never puts a change into the time that the jump needs, so what is due first comes first.
+        // The game lets the rider switch only for about a second, and that needs a single key.
+        if (demands.IsOtherPathBetter && !isJumpNear && !demands.IsFlying)
+            return HintKind.OtherPath;
+        // In the air this announces the key for the landing.
         if (demands.Change is { } change && change.Pace != demands.Current && change.Seconds < demands.JumpSeconds)
         {
             return change.Pace == Pace.BackUp ? HintKind.BackUp
@@ -58,8 +61,29 @@ internal static class HintChoice
         }
         if (isJumpNear)
             return HintKind.Jump;
-        if (demands.Keep != HintKind.None)
-            return demands.Keep;
-        return demands.IsOtherPathBetter ? HintKind.OtherPath : HintKind.None;
+        return demands.IsFlying ? HintKind.None : demands.Keep;
     }
+}
+
+/// <summary>
+/// Waits a moment before a new kind of hint, so that nothing flashes up for an instant. A jump comes at
+/// once, because its bar has to start on time.
+/// </summary>
+internal sealed class SteadyChoice
+{
+    public const float Seconds = 0.15f;
+
+    private HintKind _wanted;
+    private float _since;
+
+    /// <returns>Whether a new kind of hint is wanted since this call.</returns>
+    public bool Want(HintKind kind, float time)
+    {
+        if (kind == _wanted)
+            return false;
+        (_wanted, _since) = (kind, time);
+        return true;
+    }
+
+    public HintKind At(float time) => _wanted == HintKind.Jump || time >= _since + Seconds ? _wanted : HintKind.None;
 }

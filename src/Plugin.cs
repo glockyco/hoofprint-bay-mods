@@ -1,3 +1,4 @@
+using System;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Unity.IL2CPP;
@@ -64,11 +65,26 @@ public sealed class Plugin : BasePlugin
     [HarmonyPostfix]
     private static void OnForkChanged(Fork __instance) => RidePrompts.ReachedFork = __instance;
 
-    [HarmonyPatch(typeof(Sidescroller), nameof(Sidescroller.DelayedSpeedUp))]
-    [HarmonyPatch(typeof(Sidescroller), nameof(Sidescroller.DelayedSlowDown))]
+    /// <summary>
+    /// The press that completes a change of pace starts a coroutine, which changes the pace after a moment.
+    /// The compiler has built the coroutine's method into these two, so only they can be watched.
+    /// </summary>
+    [HarmonyPatch(typeof(Sidescroller), nameof(Sidescroller.InputFaster), new Type[0])]
+    [HarmonyPatch(typeof(Sidescroller), nameof(Sidescroller.InputSlower), new Type[0])]
+    [HarmonyPrefix]
+    private static void BeforePacePressed(Sidescroller __instance, out (IntPtr, IntPtr) __state) => __state = PendingChanges(__instance);
+
+    [HarmonyPatch(typeof(Sidescroller), nameof(Sidescroller.InputFaster), new Type[0])]
+    [HarmonyPatch(typeof(Sidescroller), nameof(Sidescroller.InputSlower), new Type[0])]
     [HarmonyPostfix]
-    private static void OnPaceChangeRequested(Sidescroller __instance) =>
-        RidePrompts.PaceChangeDue = Time.time + RideRules.ChangeDelay(__instance.horse.Data.trust) + 0.05f;
+    private static void AfterPacePressed(Sidescroller __instance, (IntPtr, IntPtr) __state)
+    {
+        if (PendingChanges(__instance) != __state)
+            RidePrompts.PaceChangeDue = Time.time + RideRules.ChangeDelay(__instance.horse.Data.trust) + 0.05f;
+    }
+
+    private static (IntPtr, IntPtr) PendingChanges(Sidescroller ride) =>
+        (ride.coroutineDelayedSpeedUp?.Pointer ?? IntPtr.Zero, ride.coroutineDelayedSlowDown?.Pointer ?? IntPtr.Zero);
 
     [HarmonyPatch(typeof(Sidescroller), nameof(Sidescroller.FinishCourse))]
     [HarmonyPrefix]

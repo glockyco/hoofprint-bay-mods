@@ -106,4 +106,14 @@ internal static class RideRules
     /// slows down before falls over it.
     /// </summary>
     public static float ClearSeconds(int airtime) => FlightSeconds(airtime) + 0.2f;
+
+    /// <summary>
+    /// Until a key may be pressed after a take-off. The horse ignores keys in the air, and the change
+    /// must not take effect before the hind legs are clear, even if the rider is a little early.
+    /// </summary>
+    public static float ReadySeconds(int airtime, float trust)
+    {
+        const float early = 0.1f;
+        return Math.Max(FlightSeconds(airtime), ClearSeconds(airtime) + early - ChangeDelay(trust));
+    }
 }

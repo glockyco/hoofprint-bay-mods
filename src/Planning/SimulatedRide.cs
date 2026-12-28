@@ -17,15 +17,20 @@ internal sealed class SimulatedRide
     /// <summary>How often a rider who is warned stops the horse from changing its pace.</summary>
     private const double HoldsTheHorse = 0.7;
     private const float SecondsBetweenPresses = 0.2f;
+    private const float SecondsToNotice = 1.5f;
 
     private readonly Course _course;
     private readonly Rider _rider;
     private readonly Random _random;
 
-    /// <summary>The next pace to change to right now, or null, for a state and the time of the ride.</summary>
-    private readonly Func<RideState, float, Pace?> _advice;
+    /// <summary>The next pace to change to right now, or null, for the time of the ride.</summary>
+    private readonly Func<SimulatedRide, float, Pace?> _advice;
 
-    public SimulatedRide(Course course, Rider rider, Random random, Func<RideState, float, Pace?> advice)
+    /// <summary>The seconds until the horse has landed, and until its hind legs are past the fence.</summary>
+    private float _flight;
+    private float _clear;
+
+    public SimulatedRide(Course course, Rider rider, Random random, Func<SimulatedRide, float, Pace?> advice)
     {
         (_course, _rider, _random, _advice) = (course, rider, random, advice);
         State = new RideState(0f, Pace.Stand, rider.MaxStrength);
@@ -38,8 +43,11 @@ internal sealed class SimulatedRide
         (Seconds, Knocks, Refusals, Falls, MissedGates) = (progress.Seconds, progress.Knocks, progress.Refusals, progress.Falls, progress.MissedGates);
     }
 
-    /// <summary>From seeing a key that is due to pressing it.</summary>
-    public float Lateness { get; init; } = 0.25f;
+    /// <summary>From the advice to the first press.</summary>
+    public float Lateness { get; init; } = 0.1f;
+
+    /// <summary>The share of hints that the rider does not notice at first.</summary>
+    public double Overlooks { get; init; }
 
     public float Tick { get; init; } = 0.05f;
 
@@ -48,7 +56,7 @@ internal sealed class SimulatedRide
 
     public RideState State { get; private set; }
 
-    /// <summary>The seconds until the horse can change its pace after a take-off.</summary>
+    /// <summary>The seconds until a key may be pressed after a take-off.</summary>
     public float Busy { get; private set; }
 
     /// <summary>The horse has the last key press and is about to change its pace.</summary>
@@ -86,36 +94,37 @@ internal sealed class SimulatedRide
         var nextGate = 0;
         while (nextGate < _course.Gates.Count && _course.Gates[nextGate].Place < State.Place)
             nextGate++;
-        var clear = 0f;
         var target = Pace.Stand;
         var (pressAt, presses, changeAt) = (float.NaN, 0, float.NaN);
         var whimAt = NextWhim();
         for (; Seconds < LongestRide; Seconds += Tick)
         {
             Busy = Math.Max(0f, Busy - Tick);
-            clear -= Tick;
+            _flight = Math.Max(0f, _flight - Tick);
+            _clear = Math.Max(0f, _clear - Tick);
             if (State.Place >= _course.Length)
             {
                 HasArrived = true;
                 return this;
             }
-            if (State.Strength <= 0f && Busy <= 0f)
+            if (State.Strength <= 0f && _flight <= 0f)
             {
                 IsOutOfStrength = true;
                 Note("out of strength");
                 return this;
             }
 
-            var wanted = _advice(State, Seconds);
-            if (wanted is { } pace && !IsChanging && Busy <= 0f)
+            var wanted = _advice(this, Seconds);
+            if (wanted is { } pace && !IsChanging)
             {
                 if (float.IsNaN(pressAt))
-                    (pressAt, presses) = (Seconds + Lateness * (0.7f + 0.6f * (float)_random.NextDouble()), 0);
+                    (pressAt, presses) = (Seconds + Lateness * (0.7f + 0.6f * (float)_random.NextDouble()) + (_random.NextDouble() < Overlooks ? SecondsToNotice : 0f), 0);
                 if (Seconds >= pressAt)
                 {
                     var (least, most) = RideRules.Presses(_rider.Trust);
                     pressAt += SecondsBetweenPresses;
-                    if (++presses >= _random.Next(least, most + 1))
+                    // In the air the horse ignores the key.
+                    if (_flight <= 0f && ++presses >= _random.Next(least, most + 1))
                         (target, IsChanging, changeAt, pressAt) = (pace, true, Seconds + RideRules.ChangeDelay(_rider.Trust), float.NaN);
                 }
             }
@@ -127,13 +136,15 @@ internal sealed class SimulatedRide
             if (IsChanging && Seconds >= changeAt)
             {
                 IsChanging = false;
-                if (Busy <= 0f)
+                if (_clear > 0f && target < State.Pace)
                 {
-                    if (target < State.Pace && clear > 0f)
-                    {
-                        Falls++;
-                        Note("FALL");
-                    }
+                    Falls++;
+                    Note("FALL");
+                    State = State with { Pace = Pace.Stand };
+                    Busy = 2f;
+                }
+                else if (_flight <= 0f)
+                {
                     State = State with { Pace = target };
                     Note(target.ToString());
                 }
@@ -153,11 +164,10 @@ internal sealed class SimulatedRide
                     Note("MISSED GATE");
                 }
             }
-            if (nextJump < _course.Jumps.Count && State.Pace >= Pace.Walk && Busy <= 0f && State.Place >= _course.Jumps[nextJump].TakeOffAt(State.Pace))
+            if (nextJump < _course.Jumps.Count && State.Pace >= Pace.Walk && _flight <= 0f && State.Place >= _course.Jumps[nextJump].TakeOffAt(State.Pace))
             {
                 if (TakeOff(_course.Jumps[nextJump]))
                 {
-                    clear = RideRules.ClearSeconds(_course.Jumps[nextJump].Airtime);
                     nextJump++;
                 }
                 IsChanging = false;
@@ -168,7 +178,7 @@ internal sealed class SimulatedRide
 
     private void Move()
     {
-        var speed = Busy > 0f ? RideRules.FlightSpeed(State.Pace) : RideRules.Speed(State.Pace);
+        var speed = _flight > 0f ? RideRules.FlightSpeed(State.Pace) : RideRules.Speed(State.Pace);
         State = new RideState(
             Math.Max(0f, State.Place + speed * Tick),
             State.Pace,
@@ -193,7 +203,9 @@ internal sealed class SimulatedRide
             Knocks++;
             Note($"KNOCK needs {jump.StrengthNeeded(State.Pace)}");
         }
-        Busy = RideRules.FlightSeconds(jump.Airtime);
+        _flight = RideRules.FlightSeconds(jump.Airtime);
+        _clear = RideRules.ClearSeconds(jump.Airtime);
+        Busy = RideRules.ReadySeconds(jump.Airtime, _rider.Trust);
         State = State with { Strength = State.Strength - cost };
         return true;
     }

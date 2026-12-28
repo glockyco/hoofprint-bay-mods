@@ -9,6 +9,7 @@
     <Compile Include="../src/Planning/*.cs" />
     <Compile Include="../src/JumpMap.cs" />
     <Compile Include="../src/JumpMistakes.cs" />
+    <None Update="courses.txt" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="../src/Planning/Fences.tsv" LogicalName="Fences.tsv" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.*" />
     <PackageReference Include="xunit" Version="2.*" />

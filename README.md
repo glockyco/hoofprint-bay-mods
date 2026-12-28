@@ -23,24 +23,28 @@ Press **F8** during a ride to switch between full help, jumps only and off.
 
 When you pick a horse for a training, trail ride or competition, each horse in the list shows its chance to finish that course. When you pick a course for a horse in the stable, each course shows the chance for that horse. The line also names the main problem: too little strength, jumps that are too high, too slow for the time limit, overworked or low confidence. In a competition, high jumps and a slow ride cost penalties but the ride still counts as finished.
 
-The chance covers what is down to luck, such as an overworked horse getting injured or a horse with low confidence refusing. It assumes that you ride well.
+The chance assumes that you follow the hints. The rest is up to your horse: whether it refuses, changes pace by itself or gets injured because it is overworked.
 
 ### Before the start
 
-A card shows the same line, the best time your horse can reach and the time limit. You can still go back and choose another horse or course.
+A card shows the same line, the time you can expect and the time limit. You can still go back and choose another horse or course.
 
 ### During the ride
+
+One large hint at a time shows the key that matters most right now.
 
 | Hint | What to do |
 | --- | --- |
 | Jump | Press the key when the bar is full and the key turns orange. |
-| Speed up, Slow down | Change to the pace shown. The line below says why, such as "save strength". "2x" means that your horse needs two presses, because it has little confidence. |
-| Keep the pace, with a blue key | Press the key to stop your horse from changing pace by itself. |
+| Speed up, Slow down | Press the key as soon as the hint appears, until your horse goes at the pace shown. The line below says why, such as "rest before the jump". With "2x", your horse needs two presses for each step. |
+| Keep the pace, with a blue key | Press the key to stop your horse from changing pace by itself. It appears only when the new pace would hurt. |
 | Back up | Move back to get a run-up, or to get away from something scary. |
-| Praise | Praise the horse to calm it or to raise its confidence. |
+| Praise | Praise your horse to calm it near something scary. |
 | Select | Switch to the other path at a fork. It appears only when that path is easier or faster for your horse. |
 
-Orange marks on the track bar at the top show every jump that is still ahead. The strip below it shows the next five seconds: each mark moves towards the horse and reaches it when you have to press the jump key. The keys on the strip do the same for changes of pace, with the new pace below them.
+Orange marks on the track bar at the top show every jump that is still ahead. The strip below it shows the next five seconds: each mark moves towards the horse and reaches it when you have to press the jump key. The keys on the strip do the same for changes of pace, with the new pace below them. When a small praise key lights up at the horse, praise can raise its confidence.
+
+Without a time limit you choose the pace. Hints then come only for a jump, for low strength or near something scary.
 
 The hints show your own key settings.
 
@@ -67,8 +71,12 @@ You need the game with BepInEx, started once so that it creates `BepInEx/interop
 ```sh
 nix develop
 dotnet build RidingPrompts.csproj -t:Deploy   # build and copy into the game
-dotnet test tests                             # simulate rides with the pace planner
+dotnet test tests                             # ride every course in a simulation
 ```
+
+### How the hints are made
+
+`Planner` works out the best next step for every place, pace and strength on the course before the ride. `Guide` follows that plan from where the horse is now, and `HintChoice` picks the one large hint. The finish chance comes from `SimulatedRide`, which follows the same plan. Fix a wrong hint in the rules or in the costs of the planner, not with an exception in the display.
 
 ### Learn from rides
 
@@ -78,6 +86,6 @@ With `RideLog = true` in the settings, the mod saves each ride to `BepInEx/Ridin
 python3 tools/ride_report.py FOLDER
 ```
 
-After a game update, look for a large strength model error there, because the rules in `src/PaceModel.cs`, `src/JumpLimits.cs` and `src/Fright.cs` are copied from the game's code.
+After a game update, look for a large strength model error there, because the rules in `src/Planning/RideRules.cs` and `src/Fright.cs` are copied from the game's code. New or changed fences need `uv run --with UnityPy python tools/read_fences.py GAME_FOLDER`.
 
 To let someone else test the mod, `tools/test_package.sh BEPINEX_ZIP` packs a zip with BepInEx, the mod, the ride log switched on and the instructions from `packaging/`.

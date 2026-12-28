@@ -9,13 +9,14 @@ public sealed class HintChoiceTests
         Scary: HintKind.None,
         Current: Pace.Canter,
         Change: null,
+        ChangeSeconds: float.PositiveInfinity,
         JumpSeconds: float.PositiveInfinity,
         Keep: HintKind.None,
         IsFlying: false,
         IsOtherPathBetter: false
     );
 
-    private static PaceChange Change(Pace pace, float seconds) => new(seconds, pace, PaceReason.ForJump);
+    private static PaceChange Change(Pace pace, float seconds) => new(seconds, pace, PaceReason.ForJump, default);
 
     [Fact]
     public void AStopThatIsDueComesBeforeTheJumpItIsFor() =>
@@ -26,24 +27,29 @@ public sealed class HintChoiceTests
         Assert.Equal(HintKind.Jump, HintChoice.Choose(Nothing with { Change = Change(Pace.Walk, 0.9f), JumpSeconds = 0.4f }));
 
     [Fact]
-    public void InTheAirOnlyTheNextJumpCounts()
+    public void InTheAirOnlyKeysForTheLandingCount()
     {
-        var flying = Nothing with { IsFlying = true, Change = Change(Pace.Trot, 0f), Keep = HintKind.KeepWithSlower };
+        var flying = Nothing with { IsFlying = true, Keep = HintKind.KeepWithSlower };
 
         Assert.Equal(HintKind.None, HintChoice.Choose(flying));
         Assert.Equal(HintKind.Jump, HintChoice.Choose(flying with { JumpSeconds = 0.8f }));
+        Assert.Equal(HintKind.Slower, HintChoice.Choose(flying with { Change = Change(Pace.Trot, 0.2f), ChangeSeconds = 0.2f, JumpSeconds = 0.8f }));
     }
+
+    [Fact]
+    public void AJumpWaitsForAChangeOfPaceThatBelongsBeforeIt() =>
+        Assert.Equal(HintKind.None, HintChoice.Choose(Nothing with { ChangeSeconds = 0.7f, JumpSeconds = 1.3f }));
 
     [Fact]
     public void AScaredHorseThatHasToWaitGetsNoOtherHint() =>
         Assert.Equal(HintKind.None, HintChoice.Choose(Nothing with { IsScared = true, Change = Change(Pace.Trot, 0f) }));
 
     [Fact]
-    public void ThePathWaitsForEverythingElse()
+    public void AtAForkOnlyAJumpComesBeforeThePath()
     {
         var fork = Nothing with { IsOtherPathBetter = true };
 
-        Assert.Equal(HintKind.OtherPath, HintChoice.Choose(fork));
-        Assert.Equal(HintKind.KeepWithSlower, HintChoice.Choose(fork with { Keep = HintKind.KeepWithSlower }));
+        Assert.Equal(HintKind.OtherPath, HintChoice.Choose(fork with { Change = Change(Pace.Gallop, 0f), ChangeSeconds = 0f }));
+        Assert.Equal(HintKind.Jump, HintChoice.Choose(fork with { JumpSeconds = 0.5f }));
     }
 }

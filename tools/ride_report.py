@@ -50,9 +50,9 @@ def hints(events):
         index = 0
         while index < len(entries):
             start, words = entries[index]
-            due = None if "soon" in words else start
+            due = start if "now" in words else None
             index += 1
-            # The same hint goes from "soon" to "now" when its key is due.
+            # A jump is announced and says "now" when its key is due.
             while index < len(entries) and entries[index][1][0] == words[0]:
                 if due is None and "now" in entries[index][1]:
                     due = entries[index][0]

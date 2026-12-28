@@ -17,7 +17,8 @@ internal enum PaceReason
 /// <summary>A change of pace that the plan has in store.</summary>
 /// <param name="Seconds">Time until the key is due.</param>
 /// <param name="Pace">The pace after all steps in the same direction.</param>
-internal readonly record struct PaceChange(float Seconds, Pace Pace, PaceReason Reason);
+/// <param name="From">Where and how the horse is when the key is due.</param>
+internal readonly record struct PaceChange(float Seconds, Pace Pace, PaceReason Reason, RideState From);
 
 /// <summary>
 /// Follows the plan from where the horse is now. The strip shows the changes it finds, and the large
@@ -30,16 +31,26 @@ internal sealed class Guide
     /// <summary>Two steps closer together than this are one change for the rider.</summary>
     private const float OneChange = 0.7f;
 
-    /// <summary>The large hint appears this long before its key is due.</summary>
-    private const float LeadSeconds = 1f;
+    /// <summary>
+    /// The large hint means "press now", so it leads only by the time it takes to appear and to be read.
+    /// What comes later is on the strip.
+    /// </summary>
+    private const float LeadSeconds = SteadyChoice.Seconds + 0.3f;
 
     /// <summary>A hint that is on the screen stays until following it costs this much more than the best plan.</summary>
     private const float Patience = 2f;
+
+    /// <summary>Losing this much without the change makes even a rushed hint worth showing.</summary>
+    private const float Vital = 5f;
+
+    /// <summary>How late a slow rider presses the key.</summary>
+    private const float SlowRider = 0.5f;
 
     private readonly Course _course;
     private readonly Rider _rider;
     private readonly Planner _planner;
     private PaceChange? _shown;
+    private Pace _shownAt;
 
     public Guide(Course course, Rider rider, Planner planner)
     {
@@ -61,19 +72,39 @@ internal sealed class Guide
             if (isDone || isWrong)
                 _shown = null;
             else if (ahead.Count > 0 && ahead[0].Pace > state.Pace == faster)
-                _shown = shown with { Seconds = ahead[0].Seconds, Pace = Nearer(shown.Pace, ahead[0].Pace, faster) };
+                _shown = shown with
+                {
+                    // Another moment may be just as good later, but the hint is already there.
+                    Seconds = ahead[0].Seconds <= shown.Seconds ? ahead[0].Seconds : 0f,
+                    // Its words stand still until the horse has taken a step.
+                    Pace = state.Pace != _shownAt ? Nearer(shown.Pace, ahead[0].Pace, faster) : shown.Pace,
+                };
             else
-                _shown = shown with { Seconds = Math.Max(0f, shown.Seconds - Tick) };
+                _shown = shown with { Seconds = 0f };
+            _shownAt = state.Pace;
         }
-        if (_shown == null && ahead.Count > 0 && ahead[0].Seconds <= LeadSeconds)
-            _shown = ahead[0];
+        if (_shown == null && ahead.Count > 0 && ahead[0].Seconds <= LeadSeconds && IsWorthShowing(ahead[0]))
+            (_shown, _shownAt) = (ahead[0], state.Pace);
         return _shown;
     }
 
     /// <summary>
-    /// A hint keeps the pace it has named, so that its words stand still. Only when that would now go too
-    /// far does it name the nearer one.
+    /// Whether a rider who is a little late still gains from the change, or would lose much without it. A
+    /// small gain that is gone before anyone can react is not worth a hint.
     /// </summary>
+    private bool IsWorthShowing(in PaceChange change)
+    {
+        var from = change.From;
+        var place = Math.Max(0f, from.Place + RideRules.Speed(from.Pace) * SlowRider);
+        var next = _course.NextJump(from.Place);
+        if (from.Pace >= Pace.Walk && next < _course.Jumps.Count)
+            place = Math.Min(place, _course.Jumps[next].TakeOffAt(from.Pace) - 0.1f);
+        var strength = Math.Clamp(from.Strength + RideRules.Rate(from.Pace, _rider.Endurance) * SlowRider, 0.1f, _rider.MaxStrength);
+        var late = new RideState(place, from.Pace, strength);
+        return _planner.Regret(late, change.Pace > from.Pace) <= Patience || _planner.Cost(late) > _planner.Cost(from) + Vital;
+    }
+
+    /// <summary>A hint keeps the pace it has named, unless that would now go too far.</summary>
     private static Pace Nearer(Pace a, Pace b, bool faster) => (Pace)(faster ? Math.Min((int)a, (int)b) : Math.Max((int)a, (int)b));
 
     /// <summary>The changes of pace in the next seconds if the rider follows the plan.</summary>
@@ -102,7 +133,7 @@ internal sealed class Guide
                 if (isFaster == wasFaster && wanted != Pace.BackUp && time - lastStep < changing + OneChange)
                     changes[^1] = changes[^1] with { Pace = wanted };
                 else
-                    changes.Add(new PaceChange(time, wanted, PaceReason.SaveTime));
+                    changes.Add(new PaceChange(time, wanted, PaceReason.SaveTime, state));
                 changes[^1] = changes[^1] with { Reason = ReasonFor(state, changes[^1].Pace, next) };
                 (lastStep, wasFaster) = (time, isFaster);
             }
@@ -115,7 +146,7 @@ internal sealed class Guide
             {
                 var jump = _course.Jumps[next++];
                 state = state with { Strength = state.Strength - jump.Cost(state.Pace, state.Strength) };
-                busySeconds = RideRules.ClearSeconds(jump.Airtime);
+                busySeconds = RideRules.ReadySeconds(jump.Airtime, _rider.Trust);
             }
         }
         return changes;
@@ -132,8 +163,12 @@ internal sealed class Guide
             return PaceReason.SetOff;
         foreach (var gate in _course.Gates)
         {
-            if (gate.Pace == wanted && gate.Place > state.Place - 1f && gate.Place < state.Place + 15f)
+            if (gate.Place < state.Place - 1f || gate.Pace == state.Pace)
+                continue;
+            // A step on the way to the pace of the gate is for the gate, too.
+            if (gate.Place < state.Place + 15f && gate.Pace > state.Pace == wanted > state.Pace)
                 return PaceReason.ForGate;
+            break;
         }
         if (NeedsPace(state, wanted, next))
             return PaceReason.ForJump;

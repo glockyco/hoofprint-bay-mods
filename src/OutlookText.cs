@@ -37,7 +37,7 @@ internal static class OutlookText
     public static string Card(in Outlook outlook)
     {
         var card = Line(outlook);
-        if (outlook.TimeLimit > 0f)
+        if (outlook.TimeLimit > 0f && !float.IsPositiveInfinity(outlook.Seconds))
             card += "\n" + Paint(TimeColor(outlook), Texts.UsualTime(Clock(outlook.Seconds), Clock(outlook.TimeLimit)));
         return card;
     }

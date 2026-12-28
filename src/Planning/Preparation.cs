@@ -9,8 +9,16 @@ internal sealed record Preparation(Course Course, Rider Rider, Planner Planner, 
     /// How much a second may count. A ride with a time limit gets the calmest plan that arrives with
     /// time to spare, because arriving earlier gains nothing.
     /// </summary>
-    private static readonly float[] WeightsWithinLimit = { 0.1f, 0.4f, 1f };
+    private static readonly float[] WeightsWithinLimit = { 0.1f, 0.4f, 1f, 3f, 8f, Reckless };
     private const float ShareOfLimit = 0.93f;
+
+    /// <summary>
+    /// From above this weight on, the plan knocks a fence down to save time, which the game forgives
+    /// three times. That has to gain a better chance.
+    /// </summary>
+    private const float Careful = 3f;
+    private const float Reckless = 20f;
+    private const float WorthTheMistakes = 0.05f;
 
     /// <param name="injuryChance">The chance that an overworked horse gets injured on the way.</param>
     /// <param name="progress">Where the ride is, or null before the start.</param>
@@ -22,6 +30,8 @@ internal sealed record Preparation(Course Course, Rider Rider, Planner Planner, 
             PaceGoal.WithinLimit => WeightsWithinLimit,
             // The score of a Caprilli test counts only the paces.
             PaceGoal.Fastest when !course.HoldsGatePace => new[] { 1f },
+            // The gates set the pace, so time only keeps the horse from changing sooner than it has to.
+            PaceGoal.Free when course.Gates.Count > 0 && !course.HoldsGatePace => new[] { 0.1f },
             _ => new[] { 0f },
         };
         Preparation? best = null;
@@ -29,8 +39,7 @@ internal sealed record Preparation(Course Course, Rider Rider, Planner Planner, 
         {
             var planner = new Planner(course, rider, weight, isRough);
             var outlook = RideForecast.Of(course, rider, planner, injuryChance, progress);
-            // More haste must not cost the finish.
-            if (best == null || outlook.FinishChance >= best.Outlook.FinishChance)
+            if (best == null || outlook.FinishChance >= best.Outlook.FinishChance + (weight > Careful ? WorthTheMistakes : 0f))
                 best = new Preparation(course, rider, planner, outlook, weight);
             if (outlook.Seconds < course.TimeLimit * ShareOfLimit)
                 break;
@@ -43,7 +52,7 @@ internal sealed record Preparation(Course Course, Rider Rider, Planner Planner, 
         this with { Outlook = RideForecast.Of(Course, Rider, Planner, injuryChance, progress) };
 
     /// <summary>Whether the plan has become too slow for the time limit and a faster one is left to try.</summary>
-    public bool NeedsMoreHaste => Course.Goal == PaceGoal.WithinLimit && TimeWeight < 1f && Outlook.Seconds > Course.TimeLimit * 0.97f;
+    public bool NeedsMoreHaste => Course.Goal == PaceGoal.WithinLimit && TimeWeight < Reckless && Outlook.Seconds > Course.TimeLimit * 0.97f;
 
     /// <summary>The strength left at the finish if the horse keeps its pace, or 0 when it does not last.</summary>
     public float StrengthAtFinish(in RideState state)
