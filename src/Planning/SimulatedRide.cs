@@ -29,6 +29,11 @@ internal sealed class SimulatedRide
     /// <summary>The seconds until the horse has landed, and until its hind legs are past the fence.</summary>
     private float _flight;
     private float _clear;
+
+    /// <summary>When the horse changes its pace by itself, in which direction, and whether it has shown it.</summary>
+    private float _whimAt;
+    private bool _isWhimFaster;
+    private bool _isAnnounced;
     private readonly SimulatedFear _fear;
     private Pace _target;
 
@@ -52,6 +57,12 @@ internal sealed class SimulatedRide
 
     /// <summary>The share of hints that the rider does not notice at first.</summary>
     public double Overlooks { get; init; }
+
+    /// <summary>The advice also answers what the horse announces. Otherwise the rider holds it by chance.</summary>
+    public bool HeedsWarnings { get; init; }
+
+    /// <summary>What the horse is about to do by itself, or null.</summary>
+    public OwnChange? Announced => _isAnnounced ? new OwnChange(_isWhimFaster, _whimAt - Seconds) : null;
 
     public float Tick { get; init; } = 0.05f;
 
@@ -115,7 +126,7 @@ internal sealed class SimulatedRide
             nextGate++;
         var (pressAt, presses, changeAt) = (float.NaN, 0, float.NaN);
         var (pressedAt, wentFaster) = (float.NegativeInfinity, false);
-        var whimAt = NextWhim();
+        PlanWhim();
         for (; Seconds < LongestRide; Seconds += Tick)
         {
             Busy = Math.Max(0f, Busy - Tick);
@@ -145,6 +156,7 @@ internal sealed class SimulatedRide
                 (Busy, IsChanging, _flight) = (Scare.BalkSeconds, false, Scare.BalkSeconds);
             }
 
+            Announce();
             var wanted = _advice(this, Seconds);
             if (_fear.HasToWait)
                 (wanted, IsChanging) = (null, false);
@@ -165,8 +177,14 @@ internal sealed class SimulatedRide
                     (pressedAt, wentFaster) = (Seconds, pace > State.Pace);
                     if (wentFaster)
                         _fear.Press();
+                    if (Announced is { Seconds: > 0f } whim && whim.IsFaster != wentFaster)
+                    {
+                        // This key only keeps the pace.
+                        PlanWhim();
+                        pressAt = float.NaN;
+                    }
                     // In the air the horse ignores the key.
-                    if (_flight <= 0f && ++presses >= _random.Next(least, most + 1))
+                    else if (_flight <= 0f && ++presses >= _random.Next(least, most + 1))
                         (_target, IsChanging, changeAt, pressAt) = (pace, true, Seconds + RideRules.ChangeDelay(_rider.Trust), float.NaN);
                 }
             }
@@ -190,12 +208,13 @@ internal sealed class SimulatedRide
                 {
                     State = State with { Pace = _target };
                     Note(_target.ToString());
+                    PlanWhim();
                 }
             }
-            if (Seconds >= whimAt && Busy <= 0f)
+            if (Seconds >= _whimAt && Busy <= 0f)
             {
                 FollowOwnIdea();
-                whimAt = NextWhim();
+                PlanWhim();
             }
 
             Move();
@@ -291,19 +310,36 @@ internal sealed class SimulatedRide
             Note("stops by itself");
             return;
         }
-        if (_random.NextDouble() < HoldsTheHorse)
+        if (!HeedsWarnings && _random.NextDouble() < HoldsTheHorse)
             return;
-        var isFaster = _rider.Temper switch
+        var pace = (Pace)Math.Clamp((int)State.Pace + (_isWhimFaster ? 1 : -1), (int)Pace.BackUp, (int)_course.Fastest);
+        if (pace == State.Pace)
+            return;
+        State = State with { Pace = pace };
+        Note($"own idea: {pace}");
+    }
+
+    private void PlanWhim()
+    {
+        _whimAt = NextWhim();
+        _isAnnounced = false;
+        _isWhimFaster = _rider.Temper switch
         {
             Temper.Energetic => true,
             Temper.Calm => false,
             _ => _random.Next(2) == 0,
         };
-        var pace = (Pace)Math.Clamp((int)State.Pace + (isFaster ? 1 : -1), (int)Pace.BackUp, (int)_course.Fastest);
-        if (pace == State.Pace)
+    }
+
+    /// <summary>A confident horse shows what it is about to do. It does not begin with that in the air.</summary>
+    private void Announce()
+    {
+        if (_isAnnounced || _rider.Trust < RideRules.ConfidentTrust || _rider.Temper == Temper.Explosive || Seconds < _whimAt - OwnChange.WarningSeconds)
             return;
-        State = State with { Pace = pace };
-        Note($"own idea: {pace}");
+        if (_flight > 0f)
+            _whimAt += Tick;
+        else
+            _isAnnounced = true;
     }
 
     private float NextWhim()

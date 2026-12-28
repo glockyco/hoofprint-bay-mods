@@ -17,6 +17,8 @@ internal static class Texts
     public static string ForScare => In("something scary ahead", "gleich wird es unheimlich");
     public static string CalmItDown => In("it is getting too stressed", "es ist zu gestresst");
     public static string Balks => In("Wait a moment, your horse has balked", "Warte kurz, dein Pferd stockt");
+    public static string Rest(int seconds) =>
+        In($"Let your horse rest for {seconds} s", $"Lass dein Pferd {seconds} s ausruhen");
     public static string WalkPast => In("walk past it", "langsam vorbeigehen");
     public static string SaveStrength => In("save strength", "Kraft sparen");
     public static string SaveTime => In("save time", "Zeit sparen");

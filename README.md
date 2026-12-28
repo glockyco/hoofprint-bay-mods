@@ -50,7 +50,7 @@ Without a time limit you choose the pace. Hints then come only for a jump, for l
 
 The hints show your own key settings.
 
-The yellow pointer above the strength bar shows how much strength is left at the finish if you keep your pace. It turns red when you need to slow down, because the horse would run out of strength. "Tight" and "too slow" at the top right warn you about the time limit. "Risky" means that the horse may get injured or refuse. "Wait a moment" means that your horse has balked and ignores all keys for about two seconds.
+The yellow pointer above the strength bar shows how much strength is left at the finish if you keep your pace. It turns red when you need to slow down, because the horse would run out of strength. "Tight" and "too slow" at the top right warn you about the time limit. "Risky" means that the horse may get injured or refuse. "Wait a moment" means that your horse has balked and ignores all keys for about two seconds. "Let your horse rest" says how long standing still pays off, for example before a high jump.
 
 ### After the ride
 

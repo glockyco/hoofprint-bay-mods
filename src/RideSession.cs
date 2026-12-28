@@ -11,8 +11,8 @@ namespace RidingPrompts;
 /// </summary>
 internal sealed class RideSession
 {
-    /// <summary>The horse's own change of pace is worth stopping when it costs this many seconds.</summary>
-    private const float WorthKeeping = 2f;
+    /// <summary>A shorter rest is over before anyone has read about it.</summary>
+    private const float ShortestRest = 1.5f;
 
     /// <summary>The usual distance from the take-off to the middle of a jump that the game has not placed yet.</summary>
     private const float UsualTakeOffDistance = 2f;
@@ -31,6 +31,7 @@ internal sealed class RideSession
     private readonly FearGuide _fearGuide = new();
     private readonly UnheededHints _unheeded = new();
     private HintKind _shown;
+    private float _restSeconds;
     private int _presses = 1;
     private Fork? _comparedFork;
     private bool _comparedAlternate;
@@ -104,15 +105,18 @@ internal sealed class RideSession
         if (change is { Pace: Pace.BackUp } && _watch.WayBack.IsNewTo(_plan.Now.Course, _watch.State.Place))
             change = null;
         var jumpSeconds = JumpSeconds();
+        var own = Announced();
         var demands = new Demands(
             fear.IsScared,
             fear.Hint,
             _watch.Soon.Pace,
-            full && change is { } wish && !WillReachItself(wish.Pace) ? change : null,
-            full && ahead.Count > 0 && !WillReachItself(ahead[0].Pace) ? ahead[0].Seconds : float.PositiveInfinity,
+            full && change is { } wish && own?.Reaches(_watch.Soon.Pace, wish.Pace) != true ? change : null,
+            full && ahead.Count > 0 && own?.Reaches(_watch.Soon.Pace, ahead[0].Pace) != true ? ahead[0].Seconds : float.PositiveInfinity,
             jumpSeconds,
-            full && Plugin.PaceWarnings.Value ? KeepPace() : HintKind.None,
-            _ride.timestampNextUnplannedGaitChange - Time.time,
+            full && Plugin.PaceWarnings.Value && own is { } whim
+                ? whim.Answer(_plan.Now.Course, _plan.Now.Rider, _plan.Now.Planner, _watch.Soon, _watch.Busy)
+                : HintKind.None,
+            own?.Seconds ?? float.PositiveInfinity,
             _watch.Busy > 0f,
             full && Plugin.Paths.Value && AdvantageOfOtherPath() != PathAdvantage.None
         );
@@ -144,6 +148,11 @@ internal sealed class RideSession
         {
             reason = _pathAdvantage == PathAdvantage.Faster ? Texts.FasterPath : Texts.EasierPath;
         }
+        // A horse that rests longer than a moment needs a word, or the rider wonders what is missing.
+        var rest = canAct && full && Plugin.Pace.Value && kind == HintKind.None && !fear.IsScared && _watch.SecondsSinceStart > 0f && _watch.Soon.Pace == Pace.Stand && _ride.selectedCourse.mode == SidescrollerMode.RIDING
+            ? _plan.Guide.RestSeconds(_watch.Soon)
+            : 0f;
+        _restSeconds = rest >= (_restSeconds > 0f ? 0.25f : ShortestRest) ? rest : 0f;
         var progress = 1f - Mathf.Clamp01(jumpSeconds / HintChoice.JumpLeadSeconds);
         _board.Show(kind, detail, reason, kind == HintKind.Jump ? progress : 1f);
         _log?.Shown(kind, kind != HintKind.Jump || progress >= 1f, detail, reason);
@@ -169,29 +178,11 @@ internal sealed class RideSession
             ? Math.Max(0f, _watch.SecondsToKey(next))
             : float.PositiveInfinity;
 
-    /// <summary>
-    /// Whether the horse reaches the pace without a key, because it is about to change its pace by itself.
-    /// A press would be a step too much.
-    /// </summary>
-    private bool WillReachItself(Pace pace) => WillChangeItself() && (int)pace - (int)_ride.currentGait == (_ride.unplannedGaitChangeFaster ? 1 : -1);
-
-    private bool WillChangeItself() =>
-        _ride.showedGaitChangeWarning && !_ride.isExplosive && Time.time < _ride.timestampNextUnplannedGaitChange;
-
-    /// <summary>The key against the horse's own change of pace cancels it. It matters only when that change hurts.</summary>
-    private HintKind KeepPace()
-    {
-        if (!WillChangeItself())
-            return HintKind.None;
-        var state = _watch.State;
-        var faster = _ride.unplannedGaitChangeFaster;
-        if (faster ? state.Pace >= _plan.Now.Course.Fastest : state.Pace <= Pace.BackUp)
-            return HintKind.None;
-        var after = state with { Pace = faster ? state.Pace + 1 : state.Pace - 1 };
-        if (_plan.Now.Planner.Cost(after) < _plan.Now.Planner.Cost(state) + WorthKeeping)
-            return HintKind.None;
-        return faster ? HintKind.KeepWithSlower : HintKind.KeepWithFaster;
-    }
+    /// <summary>What the horse has announced to do by itself, or null. The game takes it back when the horse has done it or was stopped.</summary>
+    private OwnChange? Announced() =>
+        _ride.showedGaitChangeWarning && !_ride.isExplosive
+            ? new OwnChange(_ride.unplannedGaitChangeFaster, _ride.timestampNextUnplannedGaitChange - Time.time)
+            : null;
 
     /// <summary>Compares the two paths of the fork the horse has reached, while the player can still switch.</summary>
     private PathAdvantage AdvantageOfOtherPath()
@@ -251,9 +242,10 @@ internal sealed class RideSession
         if (Plugin.Help.Value == HelpLevel.Full && _watch.SecondsSinceStart > 0f)
         {
             var from = _watch.Soon.Pace;
+            var own = Announced();
             foreach (var change in ahead)
             {
-                if (change.Pace == Pace.BackUp || paces.Count == 0 && WillReachItself(change.Pace))
+                if (change.Pace == Pace.BackUp || paces.Count == 0 && own?.Reaches(from, change.Pace) == true)
                     continue;
                 paces.Add((change.Seconds, Lang.ge((Gait)(int)change.Pace), change.Pace > from));
                 from = change.Pace;
@@ -268,6 +260,8 @@ internal sealed class RideSession
             _forecast.ShowOnly(Texts.HelpChanged(Plugin.Help.Value));
         else if (_watch.IsBalking && Plugin.Help.Value == HelpLevel.Full)
             _forecast.ShowOnly(Texts.Balks);
+        else if (_restSeconds > 0f)
+            _forecast.ShowOnly(Texts.Rest(Mathf.CeilToInt(_restSeconds)));
         else if (Plugin.Help.Value != HelpLevel.Full || !Plugin.Forecast.Value)
             _forecast.ShowOnly("");
         else

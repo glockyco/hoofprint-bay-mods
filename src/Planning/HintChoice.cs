@@ -25,7 +25,7 @@ internal enum HintKind
 /// <param name="ChangeSeconds">Until the next planned change of pace, which may be too far away for a hint, or infinity.</param>
 /// <param name="JumpSeconds">Until the jump key is due, or infinity.</param>
 /// <param name="Keep">The key that keeps the pace, if the horse is about to change it for the worse.</param>
-/// <param name="KeepSeconds">Until the horse does so.</param>
+/// <param name="KeepSeconds">Until the horse does so, or infinity.</param>
 internal readonly record struct Demands(
     bool IsScared,
     HintKind Scary,
@@ -45,6 +45,12 @@ internal static class HintChoice
     /// <summary>The jump hint appears this long before its key is due.</summary>
     public const float JumpLeadSeconds = 1.5f;
 
+    /// <summary>A change that the horse makes this long after a jump can still be stopped in the air.</summary>
+    private const float KeyInTheAir = 0.7f;
+
+    /// <summary>The rider needs this long for the jump key after any other hint.</summary>
+    private const float TimeForJumpKey = 0.6f;
+
     public static HintKind Choose(in Demands demands)
     {
         // What is due first comes first, so a jump waits for a change of pace that belongs before it.
@@ -61,12 +67,13 @@ internal static class HintChoice
                 : change.Pace > demands.Current ? HintKind.Faster
                 : HintKind.Slower;
         }
-        // At the wrong pace the jump would fail, however well it is timed.
-        if (demands.Keep != HintKind.None && !demands.IsFlying && demands.KeepSeconds < demands.JumpSeconds)
+        // At the wrong pace the jump would fail, however well it is timed. Right after a jump there would be
+        // no time for the key.
+        var isBeforeJump = demands.KeepSeconds < demands.JumpSeconds;
+        var isRightAfterJump = demands.KeepSeconds < demands.JumpSeconds + KeyInTheAir && demands.JumpSeconds > TimeForJumpKey;
+        if (demands.Keep != HintKind.None && (isBeforeJump || isRightAfterJump))
             return demands.Keep;
-        if (isJumpNear)
-            return HintKind.Jump;
-        return demands.IsFlying ? HintKind.None : demands.Keep;
+        return isJumpNear ? HintKind.Jump : HintKind.None;
     }
 }
 

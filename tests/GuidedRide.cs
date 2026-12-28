@@ -10,19 +10,23 @@ internal sealed class GuidedRide
     private readonly PlanRenewal _renewal;
     private readonly WayBack _wayBack = new();
     private readonly UnheededHints _unheeded = new();
+    private Preparation? _plan;
+    private float _nextCheck = 3f;
     private int _presses;
     private Guide _guide;
     private Planner _planner;
-    private PaceChange? _before;
+    private (HintKind Kind, Pace Pace)? _before;
+    private int _pressesBefore;
     private float _since;
     private readonly float[] _last = [float.NegativeInfinity, float.NegativeInfinity];
 
-    public GuidedRide(Course course, Rider rider, Planner planner, int seed, float reaction = 0.35f, double overlooks = 0, RideState? from = null, float hiddenStop = 0f)
+    public GuidedRide(Course course, Rider rider, Planner planner, int seed, float reaction = 0.35f, double overlooks = 0, RideState? from = null, float hiddenStop = 0f, Preparation? plan = null)
     {
+        _plan = plan;
         _guide = new Guide(course, rider, planner);
         _renewal = new PlanRenewal(course, rider, planner.TimeWeight, planner.IsRough);
         _planner = planner;
-        Ride = new SimulatedRide(course, rider, new Random(seed), (ride, time) => Follow(course, rider, ride, time)) { Lateness = reaction, Overlooks = overlooks, HiddenStop = hiddenStop, Story = Story };
+        Ride = new SimulatedRide(course, rider, new Random(seed), (ride, time) => Follow(course, rider, ride, time)) { HeedsWarnings = true, Lateness = reaction, Overlooks = overlooks, HiddenStop = hiddenStop, Story = Story };
         if (from is { } start)
             Ride.Continue(new RideProgress(start, 0f, 0, 0, 0, 0));
         Ride.Finish();
@@ -54,6 +58,7 @@ internal sealed class GuidedRide
         _presses = ride.Presses;
         if (isFutile)
             Futile++;
+        KeepUpWithTheLimit(course, rider, ride, time);
         var ahead = _guide.Changes(state, ride.Busy, 3f);
         if (ahead.Count > 0 && ahead[0].Pace == Pace.BackUp && _renewal.For(ride.State.Place, _wayBack.StopsAt) is { } renewed && renewed != _planner)
         {
@@ -66,30 +71,60 @@ internal sealed class GuidedRide
         var toJump = next < course.Jumps.Count && state.Pace >= Pace.Walk
             ? (course.Jumps[next].TakeOffAt(state.Pace) - state.Place) / RideRules.Speed(state.Pace)
             : float.PositiveInfinity;
-        var changeSeconds = ahead.Count > 0 ? ahead[0].Seconds : float.PositiveInfinity;
-        _steady.Want(HintChoice.Choose(new Demands(false, HintKind.None, state.Pace, hint, changeSeconds, toJump, HintKind.None, 0f, ride.Busy > 0f, false)), time);
-        if (_steady.At(time) is not (HintKind.Faster or HintKind.Slower or HintKind.BackUp))
+        var own = ride.Announced;
+        if (hint is { } wish && own?.Reaches(state.Pace, wish.Pace) == true)
             hint = null;
-        if (isFutile)
-            hint = null;
-        Watch(ride, hint, time);
-        return hint is { } now ? (now.Pace > state.Pace ? state.Pace + 1 : state.Pace - 1) : null;
+        var changeSeconds = ahead.Count > 0 && own?.Reaches(state.Pace, ahead[0].Pace) != true ? ahead[0].Seconds : float.PositiveInfinity;
+        var keep = own?.Answer(_planner.Course, rider, _planner, state, ride.Busy) ?? HintKind.None;
+        var demands = new Demands(false, HintKind.None, state.Pace, hint, changeSeconds, toJump, keep, own?.Seconds ?? float.PositiveInfinity, ride.Busy > 0f, false);
+        _steady.Want(HintChoice.Choose(demands), time);
+        var kind = _steady.At(time);
+        if (isFutile && kind is HintKind.Faster or HintKind.Slower or HintKind.BackUp)
+            kind = HintKind.None;
+        Pace? wanted = kind switch
+        {
+            HintKind.Faster or HintKind.KeepWithFaster => state.Pace + 1,
+            HintKind.Slower or HintKind.BackUp or HintKind.KeepWithSlower => state.Pace - 1,
+            _ => null,
+        };
+        Watch(ride, wanted == null ? null : (kind, kind is HintKind.KeepWithFaster or HintKind.KeepWithSlower ? state.Pace : hint!.Value.Pace), time);
+        return wanted;
     }
 
-    private void Watch(SimulatedRide ride, PaceChange? hint, float time)
+    /// <summary>Makes a faster plan when the time gets short, as the mod does.</summary>
+    private void KeepUpWithTheLimit(Course course, Rider rider, SimulatedRide ride, float time)
+    {
+        if (_plan == null || time < _nextCheck)
+            return;
+        _nextCheck = time + 3f;
+        var progress = new RideProgress(ride.State, ride.Seconds, ride.Knocks, ride.Refusals, ride.Falls, ride.MissedGates);
+        _plan = _plan.Continue(0f, progress);
+        if (!_plan.NeedsMoreHaste)
+            return;
+        _plan = Preparation.For(course, rider, 0f, progress);
+        _planner = _plan.Planner;
+        _guide = new Guide(course, rider, _planner);
+    }
+
+    private void Watch(SimulatedRide ride, (HintKind Kind, Pace Pace)? hint, float time)
     {
         var state = ride.Soon;
         if (hint != null)
             HintSeconds += ride.Tick;
-        if (_before?.Pace == hint?.Pace)
+        if (_before == hint)
             return;
-        if (_before is { } gone && !ride.IsChanging && state.Pace != gone.Pace && time - _since < 0.5f)
+        if (_before is { } gone && ride.Presses == _pressesBefore && time - _since < 0.5f)
+        {
             Flashes++;
-        Story.Add($"      {time:F1} s {state.Place:F1} m {state.Pace} {state.Strength:F1}: hint {(hint is { } h ? $"{h.Pace} in {h.Seconds:F2} s {h.Reason}" : "off")}{(ride.IsChanging ? " (key pressed)" : "")}");
-        (_before, _since) = (hint, time);
+            Story.Add($"      FLASH {gone.Kind} {time - _since:F2} s");
+        }
+        Story.Add($"      {time:F1} s {state.Place:F1} m {state.Pace} {state.Strength:F1}: hint {(hint is { } h ? $"{h.Kind} {h.Pace}" : "off")}{(ride.Announced is { } own ? $", own {(own.IsFaster ? "faster" : "slower")} in {own.Seconds:F2} s" : "")}");
+        (_before, _since, _pressesBefore) = (hint, time, ride.Presses);
         if (hint is not { } shown)
             return;
         Hints++;
+        if (shown.Kind is HintKind.KeepWithFaster or HintKind.KeepWithSlower)
+            return;
         var way = shown.Pace > state.Pace ? 1 : 0;
         if (time - _last[1 - way] < 3f)
             Reversals++;

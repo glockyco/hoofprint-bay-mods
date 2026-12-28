@@ -82,7 +82,8 @@ public sealed class StrongHorseTests : PlannerTests
     {
         var course = Find(name);
         var rider = new Rider(100f, 100f, 90f);
-        var rides = Ride(course, rider, Preparation.For(course, rider, 0f), reaction: 0.35f, overlooks: 0, count: 20);
+        var plan = Preparation.For(course, rider, 0f);
+        var rides = Enumerable.Range(0, 20).Select(seed => new GuidedRide(course, rider, plan.Planner, seed, plan: course.Goal == PaceGoal.WithinLimit ? plan : null)).ToList();
 
         Assert.True(rides.Count(ride => ride.Ride.Succeeded) >= 18, $"{rides.Count(ride => ride.Ride.Succeeded)} of 20, {rides.Average(ride => ride.Ride.Seconds):F0} s of {course.TimeLimit}, {rides.Average(ride => ride.Ride.Knocks):F1} knocks");
     }

@@ -44,8 +44,9 @@ internal sealed class Guide
     /// <summary>Losing this much without the change makes even a rushed hint worth showing.</summary>
     private const float Vital = 5f;
 
-    /// <summary>How late a slow rider presses the key.</summary>
+    /// <summary>How late a slow and a quick rider press the key.</summary>
     private const float SlowRider = 0.5f;
+    private const float QuickRider = 0.35f;
 
     private readonly Course _course;
     private readonly Rider _rider;
@@ -91,18 +92,45 @@ internal sealed class Guide
 
     /// <summary>
     /// Whether a rider who is a little late still gains from the change, or would lose much without it. A
-    /// small gain that is gone before anyone can react is not worth a hint.
+    /// small gain that is gone before anyone can react is not worth a hint, and neither is a large one that
+    /// even a quick rider misses.
     /// </summary>
     private bool IsWorthShowing(in PaceChange change)
     {
-        var from = change.From;
-        var place = Math.Max(0f, from.Place + RideRules.Speed(from.Pace) * SlowRider);
+        var late = After(change.From, SlowRider);
+        // Behind something scary the horse hurries away by itself.
+        if (change.Pace > change.From.Pace && late.Pace > change.From.Pace)
+            return false;
+        if (Regret(late, change) <= Patience)
+            return true;
+        return _planner.Cost(late) > _planner.Cost(change.From) + Vital && Regret(After(change.From, QuickRider), change) <= Patience;
+    }
+
+    private float Regret(in RideState state, in PaceChange change) => _planner.Regret(state, change.Pace > change.From.Pace);
+
+    /// <summary>The horse a little later if nobody presses a key, but still in front of the next jump.</summary>
+    private RideState After(in RideState from, float seconds)
+    {
+        var place = Math.Max(0f, from.Place + RideRules.Speed(from.Pace) * seconds);
         var next = _course.NextJump(from.Place);
         if (from.Pace >= Pace.Walk && next < _course.Jumps.Count)
             place = Math.Min(place, _course.Jumps[next].TakeOffAt(from.Pace) - 0.1f);
-        var strength = Math.Clamp(from.Strength + RideRules.Rate(from.Pace, _rider.Endurance) * SlowRider, 0.1f, _rider.MaxStrength);
-        var late = new RideState(place, from.Pace, strength);
-        return _planner.Regret(late, change.Pace > from.Pace) <= Patience || _planner.Cost(late) > _planner.Cost(from) + Vital;
+        var strength = Math.Clamp(from.Strength + RideRules.Rate(from.Pace, _rider.Endurance) * seconds, 0.1f, _rider.MaxStrength);
+        return new RideState(place, _course.PaceAfterScares(from.Place, place, from.Pace, _rider.Trust) ?? Pace.Stand, strength);
+    }
+
+    /// <summary>How long the plan lets a standing horse gather strength before it goes on, or 0.</summary>
+    public float RestSeconds(in RideState state)
+    {
+        const float step = 0.25f;
+        const float longest = 60f;
+        if (state.Pace != Pace.Stand)
+            return 0f;
+        var rate = RideRules.Rate(Pace.Stand, _rider.Endurance);
+        var seconds = 0f;
+        while (seconds < longest && _planner.Advise(state with { Strength = Math.Min(_rider.MaxStrength, state.Strength + rate * seconds) }) == null)
+            seconds += step;
+        return seconds;
     }
 
     /// <summary>A hint keeps the pace it has named, unless that would now go too far.</summary>

@@ -12,7 +12,7 @@ public sealed class HintChoiceTests
         ChangeSeconds: float.PositiveInfinity,
         JumpSeconds: float.PositiveInfinity,
         Keep: HintKind.None,
-        KeepSeconds: float.NegativeInfinity,
+        KeepSeconds: float.PositiveInfinity,
         IsFlying: false,
         IsOtherPathBetter: false
     );
@@ -30,9 +30,9 @@ public sealed class HintChoiceTests
     [Fact]
     public void InTheAirOnlyKeysForTheLandingCount()
     {
-        var flying = Nothing with { IsFlying = true, Keep = HintKind.KeepWithSlower };
+        var flying = Nothing with { IsFlying = true };
 
-        Assert.Equal(HintKind.None, HintChoice.Choose(flying));
+        Assert.Equal(HintKind.None, HintChoice.Choose(flying with { IsOtherPathBetter = true }));
         Assert.Equal(HintKind.Jump, HintChoice.Choose(flying with { JumpSeconds = 0.8f }));
         Assert.Equal(HintKind.Slower, HintChoice.Choose(flying with { Change = Change(Pace.Trot, 0.2f), ChangeSeconds = 0.2f, JumpSeconds = 0.8f }));
     }
@@ -49,7 +49,8 @@ public sealed class HintChoiceTests
 
         Assert.Equal(HintKind.KeepWithSlower, HintChoice.Choose(restless with { JumpSeconds = 1.1f }));
         Assert.Equal(HintKind.Jump, HintChoice.Choose(restless with { JumpSeconds = 0.5f }));
-        Assert.Equal(HintKind.Jump, HintChoice.Choose(restless with { JumpSeconds = 1.1f, IsFlying = true }));
+        // The game takes this key in the air as well.
+        Assert.Equal(HintKind.KeepWithSlower, HintChoice.Choose(restless with { IsFlying = true }));
     }
 
     [Fact]
