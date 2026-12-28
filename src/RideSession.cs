@@ -96,13 +96,17 @@ internal sealed class RideSession
     {
         var full = Plugin.Help.Value == HelpLevel.Full;
         var canAct = Plugin.Help.Value != HelpLevel.Off && !_ride.isPaused && _ride.allowPlayerInput && !_ride.isFalling && !_watch.IsBalking;
-        var fear = full && Plugin.ScaryThings.Value ? _fearGuide.Look(_ride) : default;
+        var fear = _fearGuide.Look(_ride);
+        if (!full || !Plugin.ScaryThings.Value)
+            fear = default;
         // The last key has not taken effect yet, and another one would only add stress.
         if (fear.Hint == HintKind.Faster && _watch.Soon.Pace >= Pace.Walk)
             fear = fear with { Hint = HintKind.None };
         var change = _plan.Guide.Hint(_watch.Soon, _watch.Busy, ahead);
         // The plan is just being made anew without a way back.
         if (change is { Pace: Pace.BackUp } && _watch.WayBack.IsNewTo(_plan.Now.Course, _watch.State.Place))
+            change = null;
+        if (_fearGuide.IsTense && change?.Pace > _watch.Soon.Pace)
             change = null;
         var jumpSeconds = JumpSeconds();
         var own = _watch.Announced;

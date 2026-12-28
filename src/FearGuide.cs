@@ -19,14 +19,21 @@ internal sealed class FearGuide
 
     private bool _isCalming;
 
+    /// <summary>The keys for more speed could make the horse bolt now, whatever they are for.</summary>
+    public bool IsTense { get; private set; }
+
     public FearAdvice Look(Sidescroller ride)
     {
         var horse = ride.horse;
         var thing = horse.currentlyScaryThing;
         var isNear = thing != null && thing.isActive && thing.area is Area.Notice or Area.Worry or Area.Overwhelming;
+        // Each press adds stress before the game looks at what it is for, and some horses need two.
+        IsTense = isNear && horse.stressLevel + ride.numTapsRequiredForGaitChange >= Scare.BoltingStress;
+        // A horse that stands there needs such a key to go on, however close it is.
+        var isStuck = IsTense && thing!.area != Area.Notice && ride.currentGait == Gait.STAND;
         if (horse.stressLevel <= SimulatedFear.CalmStress)
             _isCalming = false;
-        else if (isNear && horse.stressLevel >= SimulatedFear.TooMuchStress && Distance(ride, 0f) > NearlyPast)
+        else if (isStuck || isNear && horse.stressLevel >= SimulatedFear.TooMuchStress && Distance(ride, 0f) > NearlyPast)
             _isCalming = true;
         if (_isCalming)
             return isNear ? new(true, HintKind.BackUp, Texts.CalmItDown) : CalmDown(ride);
