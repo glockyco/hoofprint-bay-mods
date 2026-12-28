@@ -11,7 +11,7 @@ public sealed class FenceTests
     {
         var fence = Fence.Of("RidingObstacle Fence Vertical 60(Clone)").Window(Pace.Gallop);
 
-        Assert.True(Fence.Of(water).Window(Pace.Gallop).Cue > fence.Latest);
+        Assert.True(Fence.Of(water).Window(Pace.Gallop).Cue > fence.Cue + 0.05f);
     }
 
     [Fact]

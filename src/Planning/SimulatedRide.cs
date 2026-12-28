@@ -29,10 +29,13 @@ internal sealed class SimulatedRide
     /// <summary>The seconds until the horse has landed, and until its hind legs are past the fence.</summary>
     private float _flight;
     private float _clear;
+    private readonly SimulatedFear _fear;
+    private Pace _target;
 
     public SimulatedRide(Course course, Rider rider, Random random, Func<SimulatedRide, float, Pace?> advice)
     {
         (_course, _rider, _random, _advice) = (course, rider, random, advice);
+        _fear = new SimulatedFear(course, rider.Trust, random);
         State = new RideState(0f, Pace.Stand, rider.MaxStrength);
     }
 
@@ -40,6 +43,7 @@ internal sealed class SimulatedRide
     public void Continue(in RideProgress progress)
     {
         State = progress.State;
+        _fear.StartAt(State.Place);
         (Seconds, Knocks, Refusals, Falls, MissedGates) = (progress.Seconds, progress.Knocks, progress.Refusals, progress.Falls, progress.MissedGates);
     }
 
@@ -55,6 +59,9 @@ internal sealed class SimulatedRide
     public List<string>? Story { get; init; }
 
     public RideState State { get; private set; }
+
+    /// <summary>The same with the pace that the horse is about to have.</summary>
+    public RideState Soon => IsChanging ? State with { Pace = _target } : State;
 
     /// <summary>The seconds until a key may be pressed after a take-off.</summary>
     public float Busy { get; private set; }
@@ -76,6 +83,9 @@ internal sealed class SimulatedRide
 
     public bool HasArrived { get; private set; }
 
+    /// <summary>The horse has run away from something scary.</summary>
+    public bool HasBolted => _fear.HasBolted;
+
     /// <summary>Whether the game counts the ride as a success.</summary>
     public bool Succeeded =>
         HasArrived
@@ -94,8 +104,8 @@ internal sealed class SimulatedRide
         var nextGate = 0;
         while (nextGate < _course.Gates.Count && _course.Gates[nextGate].Place < State.Place)
             nextGate++;
-        var target = Pace.Stand;
         var (pressAt, presses, changeAt) = (float.NaN, 0, float.NaN);
+        var (pressedAt, wentFaster) = (float.NegativeInfinity, false);
         var whimAt = NextWhim();
         for (; Seconds < LongestRide; Seconds += Tick)
         {
@@ -114,18 +124,40 @@ internal sealed class SimulatedRide
                 return this;
             }
 
+            State = _fear.Update(State, Seconds, _flight <= 0f);
+            if (HasBolted)
+            {
+                Note("BOLTED");
+                return this;
+            }
+            if (_fear.Balks)
+            {
+                Note("BALKS");
+                (Busy, IsChanging, _flight) = (Scare.BalkSeconds, false, Scare.BalkSeconds);
+            }
+
             var wanted = _advice(this, Seconds);
-            if (wanted is { } pace && !IsChanging)
+            if (_fear.HasToWait)
+                (wanted, IsChanging) = (null, false);
+            if (wanted is { } pace)
             {
                 if (float.IsNaN(pressAt))
-                    (pressAt, presses) = (Seconds + Lateness * (0.7f + 0.6f * (float)_random.NextDouble()) + (_random.NextDouble() < Overlooks ? SecondsToNotice : 0f), 0);
-                if (Seconds >= pressAt)
+                {
+                    // The next step of the same change is only another tap.
+                    var goesOn = Seconds < pressedAt + 2f * SecondsBetweenPresses && pace > Soon.Pace == wentFaster;
+                    var late = goesOn ? Math.Min(Lateness, SecondsBetweenPresses) : Lateness;
+                    (pressAt, presses) = (Seconds + late * (0.7f + 0.6f * (float)_random.NextDouble()) + (!goesOn && _random.NextDouble() < Overlooks ? SecondsToNotice : 0f), 0);
+                }
+                if (Seconds >= pressAt && !IsChanging)
                 {
                     var (least, most) = RideRules.Presses(_rider.Trust);
                     pressAt += SecondsBetweenPresses;
+                    (pressedAt, wentFaster) = (Seconds, pace > State.Pace);
+                    if (wentFaster)
+                        _fear.Press();
                     // In the air the horse ignores the key.
                     if (_flight <= 0f && ++presses >= _random.Next(least, most + 1))
-                        (target, IsChanging, changeAt, pressAt) = (pace, true, Seconds + RideRules.ChangeDelay(_rider.Trust), float.NaN);
+                        (_target, IsChanging, changeAt, pressAt) = (pace, true, Seconds + RideRules.ChangeDelay(_rider.Trust), float.NaN);
                 }
             }
             else
@@ -136,7 +168,7 @@ internal sealed class SimulatedRide
             if (IsChanging && Seconds >= changeAt)
             {
                 IsChanging = false;
-                if (_clear > 0f && target < State.Pace)
+                if (_clear > 0f && _target < State.Pace)
                 {
                     Falls++;
                     Note("FALL");
@@ -145,8 +177,8 @@ internal sealed class SimulatedRide
                 }
                 else if (_flight <= 0f)
                 {
-                    State = State with { Pace = target };
-                    Note(target.ToString());
+                    State = State with { Pace = _target };
+                    Note(_target.ToString());
                 }
             }
             if (Seconds >= whimAt && Busy <= 0f)
@@ -178,7 +210,7 @@ internal sealed class SimulatedRide
 
     private void Move()
     {
-        var speed = _flight > 0f ? RideRules.FlightSpeed(State.Pace) : RideRules.Speed(State.Pace);
+        var speed = _flight > 0f && State.Pace >= Pace.Walk ? RideRules.FlightSpeed(State.Pace) : RideRules.Speed(State.Pace);
         State = new RideState(
             Math.Max(0f, State.Place + speed * Tick),
             State.Pace,
@@ -194,11 +226,11 @@ internal sealed class SimulatedRide
         {
             Refusals++;
             Note("REFUSAL");
-            State = State with { Pace = Pace.Stand, Place = State.Place - 0.4f };
+            State = State with { Pace = Pace.Stand, Place = Math.Max(0f, State.Place - 0.4f) };
             Busy = 1.5f;
             return false;
         }
-        if (jump.StrengthNeeded(State.Pace) > State.Strength)
+        if (jump.StrengthNeeded(State.Pace) > State.Strength || _random.NextDouble() < jump.ChanceOfMissing(State.Pace))
         {
             Knocks++;
             Note($"KNOCK needs {jump.StrengthNeeded(State.Pace)}");

@@ -72,6 +72,13 @@ internal sealed class Planner
     /// <summary>The fastest pace in a cell.</summary>
     private readonly Pace[] _fastest;
 
+    /// <summary>The scary thing that the horse notices or leaves behind in a cell, or null.</summary>
+    private readonly Scare?[] _notices;
+    private readonly Scare?[] _leaves;
+
+    /// <summary>The next one that the horse has not noticed yet, or null.</summary>
+    private readonly Scare?[] _nextScare;
+
     /// <summary>The pace a Caprilli test wants in a cell, and the gate to pass in it, or null.</summary>
     private readonly Pace?[] _gatePace;
     private readonly Pace?[] _gate;
@@ -109,6 +116,9 @@ internal sealed class Planner
         _refusal = new int[_places];
         _nextJump = new int[_places];
         _fastest = new Pace[_places];
+        _notices = new Scare?[_places];
+        _leaves = new Scare?[_places];
+        _nextScare = new Scare?[_places];
         _gatePace = new Pace?[_places];
         _gate = new Pace?[_places];
         _nextGate = new int[_places];
@@ -140,24 +150,31 @@ internal sealed class Planner
         return state.Pace == Pace.Stand && state.Strength >= _rider.MaxStrength ? Math.Max(0f, regret - Compare(state, !faster)) : regret;
     }
 
-    /// <summary>The table is exact only at its own points, so this compares there and mixes the differences.</summary>
+    /// <summary>
+    /// Changing here against the best of going on to the next point of the table and changing the other
+    /// way. The table knows the strength only in steps, so this compares at both neighbours and mixes.
+    /// </summary>
     private float Compare(in RideState state, bool faster)
     {
-        var x = Math.Clamp(state.Place, 0f, _course.Length) / _step;
-        var cell = Math.Min((int)x, _places - 2);
+        var place = Math.Clamp(state.Place, 0f, _course.Length);
+        var cell = Math.Min((int)(place / _step), _places - 1);
+        if (cell >= _places - 1)
+            return float.PositiveInfinity;
+        // A horse that stands is at one point.
+        if (state.Pace <= Pace.Stand)
+            place = cell * _step;
         var s = Math.Clamp(state.Strength, 0f, _rider.MaxStrength) / _strengthStep;
         var level = Math.Clamp((int)s, 1, _strengths - 2);
-        var (alongPlace, alongStrength) = (AlongCell(cell, x - cell), Math.Clamp(s - level, 0f, 1f));
-        var here = Mix(RegretAt(cell, state.Pace, level, faster), RegretAt(cell, state.Pace, level + 1, faster), alongStrength);
-        if (alongPlace <= 0f)
-            return here;
-        return Mix(here, Mix(RegretAt(cell + 1, state.Pace, level, faster), RegretAt(cell + 1, state.Pace, level + 1, faster), alongStrength), alongPlace);
+        return Mix(CompareAt(cell, place, state.Pace, level, faster), CompareAt(cell, place, state.Pace, level + 1, faster), Math.Clamp(s - level, 0f, 1f));
     }
 
-    private float RegretAt(int cell, Pace pace, int level, bool faster) =>
-        cell >= _places - 1
-            ? float.PositiveInfinity
-            : ChangeCost(cell, cell * _step, pace, Math.Min(level * _strengthStep, _rider.MaxStrength), faster) - _value[Index(cell, pace, level)];
+    private float CompareAt(int cell, float place, Pace pace, int level, bool faster)
+    {
+        var strength = Math.Min(level * _strengthStep, _rider.MaxStrength);
+        var change = ChangeCost(cell, place, pace, strength, faster);
+        var other = Math.Min(Keep(cell, place, pace, strength), ChangeCost(cell, place, pace, strength, !faster));
+        return float.IsPositiveInfinity(change) ? change : Math.Max(0f, change - other);
+    }
 
     /// <summary>Between two points, what is impossible at one of them counts as impossible.</summary>
     private static float Mix(float from, float to, float share) =>
@@ -193,10 +210,17 @@ internal sealed class Planner
             _nextJump[i] = next;
         }
         Array.Fill(_fastest, _course.Fastest);
-        foreach (var stretch in _course.ScaryStretches)
+        foreach (var scare in _course.Scares)
         {
-            for (var i = Cell(stretch.From); i <= Cell(stretch.To); i++)
-                _fastest[i] = (Pace)Math.Min((int)_fastest[i], (int)stretch.Fastest);
+            var (from, to) = (Cell(scare.NoticedFrom(_rider.Trust)), Cell(scare.Place));
+            if (from >= to)
+                continue;
+            for (var i = from; i <= to; i++)
+                _fastest[i] = (Pace)Math.Min((int)_fastest[i], (int)scare.Fastest(_rider.Trust));
+            for (var i = from; i >= 0 && _nextScare[i] == null; i--)
+                _nextScare[i] = scare;
+            _notices[from] = scare;
+            _leaves[to] = scare;
         }
         var nextGate = _course.Gates.Count;
         for (var i = _places - 1; i >= 0; i--)
@@ -273,7 +297,7 @@ internal sealed class Planner
         return Math.Abs(change);
     }
 
-    /// <summary>The cost of staying at a pace until the next cell, or until the strength is one step higher.</summary>
+    /// <summary>The cost of staying at a pace until the next point, or until the strength is one step higher.</summary>
     private float Keep(int cell, float place, Pace pace, float strength)
     {
         var rate = _rates[(int)pace];
@@ -294,12 +318,28 @@ internal sealed class Planner
         var jump = pace >= Pace.Gallop ? _gallopTakeOff[cell] : _takeOff[cell];
         if (jump >= 0)
             return CostOfJump(_course.Jumps[jump], pace, strength);
-        if (_refusal[cell] >= 0 || pace > _fastest[cell])
+        if (_refusal[cell] >= 0)
             return CostOfRefusal(place, strength);
 
-        var time = _step / RideRules.Speed(pace);
-        var miss = _gate[cell] is { } wanted && wanted != pace ? _costOfMistake : 0f;
-        return miss + CostOfTime(cell, pace, strength, time) + Value(place + _step, pace, strength + rate * time);
+        var cost = 0f;
+        if (_notices[cell] is { } scare && scare.NoticedFrom(_rider.Trust) >= place)
+        {
+            if (scare.Meet(pace, _rider.Trust) is not { } met)
+                return CostOfBalking(place, strength);
+            (pace, rate) = (met, _rates[(int)met]);
+            cost = CostOfHalt(scare);
+        }
+        else if (pace > _fastest[cell])
+        {
+            return CostOfBalking(place, strength);
+        }
+        var next = (cell + 1) * _step;
+        var time = (next - place) / RideRules.Speed(pace);
+        if (_gate[cell] is { } wanted && wanted != pace && _course.Gates[_nextGate[cell]].Place >= place)
+            cost += _costOfMistake;
+        cost += CostOfTime(cell, pace, strength, time);
+        var after = _leaves[cell]?.Leave(pace, _rider.Trust, _course.Fastest) ?? pace;
+        return cost + Value(next, after, strength + rate * time);
     }
 
     private float CostOfJump(in Jump jump, Pace pace, float strength)
@@ -312,6 +352,7 @@ internal sealed class Planner
             float.IsPositiveInfinity(needed) ? 1f
             : needed <= 0f ? 0f
             : Math.Clamp((needed + StrengthMargin - strength) / StrengthMargin, 0f, 1f);
+        risk = Math.Max(risk, jump.ChanceOfMissing(pace));
         var seconds = RideRules.FlightSeconds(jump.Airtime);
         var landing = jump.TakeOffAt(pace) + RideRules.FlightSpeed(pace) * seconds;
         var after = strength - cost + _rates[(int)pace] * seconds;
@@ -331,6 +372,15 @@ internal sealed class Planner
         }
         return landing;
     }
+
+    /// <summary>A horse that balks at something scary is close to bolting, which ends the ride.</summary>
+    private float CostOfBalking(float place, float strength) =>
+        _costOfMistake
+        + _restWeight * Scare.BalkSeconds
+        + Value(place + _step, Pace.Stand, Math.Min(_rider.MaxStrength, strength + _rates[(int)Pace.Stand] * Scare.BalkSeconds));
+
+    /// <summary>A frightened horse stops, needs praise and has to be asked to walk on.</summary>
+    private float CostOfHalt(in Scare scare) => scare.Halts(_rider.Trust) ? CostPerChange + _restWeight * scare.HaltSeconds(_rider.Trust) : 0f;
 
     private float CostOfRefusal(float place, float strength) =>
         _costOfMistake
@@ -362,13 +412,24 @@ internal sealed class Planner
         }
         if (target > Pace.Walk && target > _fastest[Cell(end)])
             return float.PositiveInfinity;
-        if (!_course.HoldsGatePace && pace >= Pace.Walk && _nextGate[cell] < _course.Gates.Count)
+        if (pace >= Pace.Walk && _nextScare[cell] is { } scare && scare.NoticedFrom(_rider.Trust) >= place)
         {
-            var gate = _course.Gates[_nextGate[cell]];
+            var spare = (scare.NoticedFrom(_rider.Trust) - end) / RideRules.Speed(pace);
+            if (scare.Meet(pace, _rider.Trust) == null)
+                cost += (_costOfMistake + _restWeight * Scare.BalkSeconds) * ChanceOfDelay(spare);
+            if (spare < 0f)
+                cost += CostOfHalt(scare);
+        }
+        var nextGate = _nextGate[cell];
+        if (nextGate < _course.Gates.Count && _course.Gates[nextGate].Place < place)
+            nextGate++;
+        if (!_course.HoldsGatePace && pace >= Pace.Walk && nextGate < _course.Gates.Count)
+        {
+            var gate = _course.Gates[nextGate];
             var spare = (gate.Place - end) / RideRules.Speed(pace);
             if (gate.Pace == target)
                 cost += _costOfMistake * ChanceOfDelay(spare) + CostOfHaste * Haste(spare);
-            else if (spare < 0f)
+            else if (end >= gate.Place)
                 cost += _costOfMistake * (gate.Pace == pace ? ChanceOfDelay(-spare) : 1f);
         }
         var inTime = Value(end, target, after);
@@ -412,7 +473,8 @@ internal sealed class Planner
             return 0f;
         var x = Math.Max(0f, place) / _step;
         var cell = Math.Min((int)x, _places - 2);
-        var share = AlongCell(cell, x - cell);
+        // A gate is a sharp edge, because a mix of before and behind would make a missed gate look cheap.
+        var share = _gate[cell] == null ? x - cell : place < _course.Gates[_nextGate[cell]].Place ? 0f : 1f;
         // Beyond the take-off the horse has missed the jump. Up to it, the cell counts as before it.
         if ((pace >= Pace.Gallop ? _gallopTakeOff[cell] : _takeOff[cell]) >= 0)
             share = 0f;
@@ -427,15 +489,6 @@ internal sealed class Planner
         var far = near + RideRules.Paces * _strengths;
         return value + (_value[far] + (_value[far + 1] - _value[far]) * part - value) * share;
     }
-
-    /// <summary>
-    /// How far a place is between two points. A gate is a sharp edge, because a mix of before and behind
-    /// would make a missed gate look cheap.
-    /// </summary>
-    private float AlongCell(int cell, float share) =>
-        _gate[cell] == null ? share
-        : (cell + share) * _step < _course.Gates[_nextGate[cell]].Place ? 0f
-        : 1f;
 
     private int Index(int cell, Pace pace, int strength) => (cell * RideRules.Paces + (int)pace) * _strengths + strength;
 }

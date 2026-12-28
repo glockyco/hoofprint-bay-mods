@@ -7,20 +7,27 @@ namespace RidingPrompts;
 
 /// <summary>
 /// The plan of the running ride. It is made before the start and renewed in the background when the
-/// player takes another path, when the horse's trust changes or when the time gets short.
+/// player takes another path, when a random gate appears, when the horse's trust changes or when the
+/// time gets short.
 /// </summary>
 internal sealed class RidePlan
 {
     private const float SecondsBetweenChecks = 3f;
+
+    /// <summary>Below this chance the card says what would help.</summary>
+    private const float PoorChance = 0.6f;
 
     private readonly Sidescroller _ride;
     private readonly HorseData _horse;
     private readonly bool _startsOverworked;
     private readonly List<(SidescrollerObstacle, float)> _rolled;
     private readonly Dictionary<(int Round, int Fork), bool> _choices = new();
-    private readonly List<Gate> _gates = new();
+
+    /// <summary>The paces that the game has drawn for the gates of a random lesson, by number.</summary>
+    private readonly Dictionary<int, Pace> _drawnGates = new();
     private readonly JumpMap _jumpMap;
     private CourseLayout _layout;
+    private readonly Task<int?>? _whatHelps;
     private Task<Preparation>? _work;
     private float _nextCheck;
     private Fork? _passedFork;
@@ -41,12 +48,19 @@ internal sealed class RidePlan
         // A fixed course has its jumps in the same way, but knows them from the start.
         if (ride.selectedCourse.obstaclesForProceduralGeneration.Length == 0)
             _rolled.Clear();
-        foreach (var gate in ride.currentCourseGaitGates)
-            _gates.Add(new Gate(gate.transform.position.x - ride.horse.transform.position.x, (Pace)(int)gate.requiredGait));
+        NoteDrawnGates(0f);
         _jumpMap = _layout.MapJumps(_rolled);
-        Now = Preparation.For(_layout.Describe(_rolled, _gates), RiderNow(), InjuryChance(0f));
+        Now = Preparation.For(_layout.Describe(_rolled, _drawnGates), RiderNow(), InjuryChance(0f));
         Guide = new Guide(Now.Course, Now.Rider, Now.Planner);
+        if (!_startsOverworked && Now.Outlook.FinishChance < PoorChance)
+        {
+            var (course, rider) = (Now.Course, Now.Rider);
+            _whatHelps = Task.Run(() => Preparation.StrengthToFinish(course, rider));
+        }
     }
+
+    /// <summary>The strength that would make a likely failure a likely success, or null if there is none or it is not known yet.</summary>
+    public int? StrengthToFinish => _whatHelps is { IsCompletedSuccessfully: true } known ? known.Result : null;
 
     public Preparation Now { get; private set; }
 
@@ -77,14 +91,17 @@ internal sealed class RidePlan
             return;
 
         var tookOtherPath = TookOtherPath();
-        if (!tookOtherPath && Time.time < _nextCheck)
+        var knowsMoreGates = NoteDrawnGates(watch.State.Place);
+        if (!tookOtherPath && !knowsMoreGates && Time.time < _nextCheck)
             return;
         _nextCheck = Time.time + SecondsBetweenChecks;
 
         // Only plain numbers go to the other thread, because it must not touch the game.
         var (now, rider, progress, injury) = (Now, RiderNow(), watch.Progress, InjuryChance(watch.State.Place));
-        var course = tookOtherPath ? (_layout = Lay()).Describe(_rolled, _gates) : now.Course;
-        var isNew = tookOtherPath || Math.Abs(rider.Trust - now.Rider.Trust) >= 8f || RideRules.Presses(rider.Trust) != RideRules.Presses(now.Rider.Trust);
+        if (tookOtherPath)
+            _layout = Lay();
+        var course = tookOtherPath || knowsMoreGates ? _layout.Describe(_rolled, _drawnGates) : now.Course;
+        var isNew = tookOtherPath || knowsMoreGates || Math.Abs(rider.Trust - now.Rider.Trust) >= 8f || RideRules.Presses(rider.Trust) != RideRules.Presses(now.Rider.Trust);
         _work = Task.Run(() =>
         {
             if (isNew)
@@ -92,6 +109,20 @@ internal sealed class RidePlan
             var next = now.Continue(injury, progress);
             return next.NeedsMoreHaste ? Preparation.For(course, rider, injury, progress) : next;
         });
+    }
+
+    /// <summary>Random lessons draw the pace of a gate only when it comes within sight.</summary>
+    /// <returns>Whether a new one is known.</returns>
+    private bool NoteDrawnGates(float place)
+    {
+        var isNew = false;
+        foreach (var gate in _ride.currentCourseGaitGates)
+        {
+            var at = place + gate.transform.position.x - _ride.horse.transform.position.x;
+            if (_layout.DrawnGateAt(at) is { } number)
+                isNew |= _drawnGates.TryAdd(number, (Pace)(int)gate.requiredGait);
+        }
+        return isNew;
     }
 
     private Rider RiderNow() => new(_horse.GetStrength(true), _horse.GetEndurance(true), _horse.trust);

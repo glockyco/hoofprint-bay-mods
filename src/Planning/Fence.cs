@@ -13,10 +13,13 @@ namespace RidingPrompts;
 internal readonly record struct JumpWindow(float Earliest, float Latest)
 {
     /// <summary>
-    /// Where in the window the hint names the moment. Downhill the legs come down sooner, which takes
-    /// away from the start of the window, and riders press a little late rather than early.
+    /// Where in the window the hint names the moment. It lies before the middle, because riders press a
+    /// little late rather than early and the picture on the screen is late as well. The start of the
+    /// window needs room of its own, because downhill the legs come down sooner.
     /// </summary>
-    private const float CueShare = 0.6f;
+    private const float CueShare = 0.4f;
+
+    public float Room => Latest - Earliest;
 
     /// <summary>The moment the hint names.</summary>
     public float Cue => Earliest + CueShare * (Latest - Earliest);

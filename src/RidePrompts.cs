@@ -12,7 +12,8 @@ public sealed class RidePrompts : MonoBehaviour
     /// <summary>How the ride ended, or null while it lasts.</summary>
     internal static string? Ending;
 
-    /// <summary>When the pace change the player last asked for takes effect.</summary>
+    /// <summary>The pace the player last asked for, and when it takes effect.</summary>
+    internal static Pace PaceAskedFor;
     internal static float PaceChangeDue;
 
     private RideSession? _session;

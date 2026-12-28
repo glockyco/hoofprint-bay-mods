@@ -13,7 +13,7 @@ internal sealed class CourseLayout
     private readonly List<Jump> _jumps = new();
     private readonly List<float> _onBar = new();
     private readonly List<SidescrollerObstacle> _rolled = new();
-    private readonly List<ScaryStretch> _scary = new();
+    private readonly List<Scare> _scares = new();
     private readonly List<IReadOnlyDictionary<int, bool>> _choices = new();
     private readonly int _trust;
     private readonly bool _isCompetition;
@@ -93,10 +93,8 @@ internal sealed class CourseLayout
     /// The jumps of a rolled course with their places in the first round, once the game has placed them.
     /// Before that they are spread evenly.
     /// </param>
-    /// <param name="standingGates">
-    /// The gates of the first round, once the ride has begun. Some lessons draw their paces at the start.
-    /// </param>
-    public Course Describe(IReadOnlyList<(SidescrollerObstacle Obstacle, float Place)>? placed = null, IReadOnlyList<Gate>? standingGates = null)
+    /// <param name="drawnGates">The paces that the game has drawn so far for gates without a fixed one, by number.</param>
+    public Course Describe(IReadOnlyList<(SidescrollerObstacle Obstacle, float Place)>? placed = null, IReadOnlyDictionary<int, Pace>? drawnGates = null)
     {
         var jumps = new List<Jump>(_jumps);
         for (var round = 0; round < _course.numRounds; round++)
@@ -112,8 +110,12 @@ internal sealed class CourseLayout
         for (var round = 0; round < _course.numRounds; round++)
         {
             // A gate counts when the horse's front legs reach it.
-            foreach (var gate in standingGates ?? PlannedGates())
-                gates.Add(gate with { Place = _roundLength * round + gate.Place - 0.62f });
+            for (var i = 0; i < _course.gaitGates.Length; i++)
+            {
+                var number = round * _course.gaitGates.Length + i;
+                if (HasFixedPace(i) || drawnGates?.ContainsKey(number) == true)
+                    gates.Add(new Gate(GatePlace(number), HasFixedPace(i) ? (Pace)(int)_course.gaitGates[i].prefab.requiredGait : drawnGates![number]));
+            }
         }
         gates.Sort((a, b) => a.Place.CompareTo(b.Place));
 
@@ -122,20 +124,24 @@ internal sealed class CourseLayout
             : TimeLimit > 0f ? PaceGoal.WithinLimit
             : PaceGoal.Free;
         var fastest = _course.mode == SidescrollerMode.LUNGEING ? Pace.Canter : Pace.Gallop;
-        return new Course(_length, goal, TimeLimit, jumps, gates, _scary, fastest, _course.isEquitation);
+        return new Course(_length, goal, TimeLimit, jumps, gates, _scares, fastest, _course.isEquitation);
     }
 
-    /// <summary>Without those whose pace nobody knows yet.</summary>
-    private List<Gate> PlannedGates()
+    /// <summary>The gate at a place whose pace is drawn only when the horse gets near it, by its number in the ride, or null.</summary>
+    public int? DrawnGateAt(float place)
     {
-        var gates = new List<Gate>();
-        foreach (var gate in _course.gaitGates)
+        for (var number = 0; number < _course.numRounds * _course.gaitGates.Length; number++)
         {
-            if (gate.prefab.requiredGait >= Gait.STAND)
-                gates.Add(new Gate(gate.distanceFromStart, (Pace)(int)gate.prefab.requiredGait));
+            if (Math.Abs(GatePlace(number) - place) < 2f)
+                return HasFixedPace(number % _course.gaitGates.Length) ? null : number;
         }
-        return gates;
+        return null;
     }
+
+    private bool HasFixedPace(int gate) => _course.gaitGates[gate].prefab is var prefab && !prefab.randomizeGait && prefab.requiredGait >= Gait.STAND;
+
+    private float GatePlace(int number) =>
+        _roundLength * (number / _course.gaitGates.Length) + _course.gaitGates[number % _course.gaitGates.Length].distanceFromStart - 0.62f;
 
     /// <summary>Where the jumps of the ride are on the progress bar.</summary>
     public JumpMap MapJumps(IReadOnlyList<(SidescrollerObstacle Obstacle, float Place)> placed)
@@ -176,7 +182,7 @@ internal sealed class CourseLayout
     }
 
     private void AddScary(ScaryThing thing, float place) =>
-        _scary.Add(new ScaryStretch(place - Fright.Reach(thing, _trust), place, Fright.FastestPace(thing, _trust), Fright.Delay(thing, _trust)));
+        _scares.Add(new Scare(place, thing.scariness, thing.thresholdOffset));
 
     /// <summary>
     /// The game rolls the jumps of a competition the day before. For any other course it does so at

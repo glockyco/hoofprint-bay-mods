@@ -35,11 +35,9 @@ internal sealed class GuidedRide
     /// <summary>The next step as soon as the hint for it is on the screen.</summary>
     private Pace? Follow(Course course, Guide guide, SimulatedRide ride, float time)
     {
-        var state = ride.State;
+        var state = ride.Soon;
         var ahead = guide.Changes(state, ride.Busy, 3f);
         var hint = guide.Hint(state, ride.Busy, ahead);
-        if (ride.IsChanging && hint is { } last && Math.Abs(last.Pace - state.Pace) <= 1)
-            hint = null;
         var next = course.NextJump(state.Place + (ride.Busy > 0f ? 2f : 0f));
         var toJump = next < course.Jumps.Count && state.Pace >= Pace.Walk
             ? (course.Jumps[next].TakeOffAt(state.Pace) - state.Place) / RideRules.Speed(state.Pace)
@@ -54,7 +52,7 @@ internal sealed class GuidedRide
 
     private void Watch(SimulatedRide ride, PaceChange? hint, float time)
     {
-        var state = ride.State;
+        var state = ride.Soon;
         if (hint != null)
             HintSeconds += ride.Tick;
         if (_before?.Pace == hint?.Pace)

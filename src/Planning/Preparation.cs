@@ -18,7 +18,7 @@ internal sealed record Preparation(Course Course, Rider Rider, Planner Planner, 
     /// </summary>
     private const float Careful = 3f;
     private const float Reckless = 20f;
-    private const float WorthTheMistakes = 0.05f;
+    private const float WorthTheMistakes = 0.2f;
 
     /// <param name="injuryChance">The chance that an overworked horse gets injured on the way.</param>
     /// <param name="progress">Where the ride is, or null before the start.</param>
@@ -45,6 +45,22 @@ internal sealed record Preparation(Course Course, Rider Rider, Planner Planner, 
                 break;
         }
         return best!;
+    }
+
+    /// <summary>
+    /// The strength, in steps of 5, with which a horse that is otherwise the same would probably finish
+    /// the course. Null when strength alone would not be enough.
+    /// </summary>
+    public static int? StrengthToFinish(Course course, Rider rider)
+    {
+        const float probably = 0.8f;
+        const int step = 5;
+        for (var strength = ((int)rider.MaxStrength / step + 1) * step; strength <= 100; strength += step)
+        {
+            if (For(course, rider with { MaxStrength = strength }, 0f, isRough: true).Outlook.FinishChance >= probably)
+                return strength;
+        }
+        return null;
     }
 
     /// <summary>The same plan with the prospects from where the ride is now.</summary>

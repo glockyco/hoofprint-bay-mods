@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace RidingPrompts.Tests;
 
-/// <summary>Every course of the game as the planner sees it, written by the game for a horse with trust 60.</summary>
+/// <summary>Every course of the game as the planner sees it, written by the game.</summary>
 internal static class Courses
 {
     public static IReadOnlyList<(string Name, string Mode, Course Course)> All { get; } = Read().ToList();

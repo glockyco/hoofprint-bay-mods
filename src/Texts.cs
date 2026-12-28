@@ -14,6 +14,9 @@ internal static class Texts
     public static string MakeRoom => In("make room for the jump", "Platz für den Anlauf");
     public static string TooClose => In("too close", "zu nah dran");
     public static string StopBeforeWorried => In("stop before it gets worried", "anhalten, bevor es Angst bekommt");
+    public static string ForScare => In("something scary ahead", "gleich wird es unheimlich");
+    public static string CalmItDown => In("it is getting too stressed", "es ist zu gestresst");
+    public static string Balks => In("Wait a moment, your horse has balked", "Warte kurz, dein Pferd stockt");
     public static string WalkPast => In("walk past it", "langsam vorbeigehen");
     public static string SaveStrength => In("save strength", "Kraft sparen");
     public static string SaveTime => In("save time", "Zeit sparen");
@@ -25,6 +28,7 @@ internal static class Texts
 
     public static string FinishUnlikely => In("Finish unlikely", "Ziel kaum erreichbar");
     public static string TooWeak => In("too little strength", "zu wenig Kraft");
+    public static string TooScared => In("scared on the way", "erschrickt unterwegs");
     public static string TooSlow => In("too slow", "zu langsam");
     public static string OverTimeLimit => In("over the time limit", "über dem Zeitlimit");
     public static string Overworked => In("overworked", "überanstrengt");
@@ -36,6 +40,8 @@ internal static class Texts
     public static string FinishChance(int percent) => In($"Finish chance: {percent}%", $"Chance aufs Ziel: {percent} %");
 
     public static string UsualTime(string time, string limit) => In($"Expected time: {time} of {limit}", $"Erwartete Zeit: {time} von {limit}");
+
+    public static string StrengthToFinish(int strength) => In($"Would work with a strength of about {strength}", $"Würde mit etwa {strength} Kraft klappen");
 
     public static string HighJumps(int jumps) => jumps == 1
             ? In("1 jump too high", "1 Sprung zu hoch")

@@ -20,7 +20,9 @@ internal static class FenceReader
             suited,
             fence.TakeOff,
             fence.GallopTakeOff,
-            fence.Refusal
+            fence.Refusal,
+            fence.Window(Pace.Canter).Room,
+            fence.Window(Pace.Gallop).Room
         );
     }
 

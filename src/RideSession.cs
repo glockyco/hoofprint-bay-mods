@@ -30,6 +30,8 @@ internal sealed class RideSession
     private readonly RideLog? _log;
     private float _messageUntil;
     private readonly SteadyChoice _steady = new();
+    private readonly FearGuide _fearGuide = new();
+    private bool _balks;
     private int _presses = 1;
     private Fork? _comparedFork;
     private bool _comparedAlternate;
@@ -67,7 +69,7 @@ internal sealed class RideSession
         }
         // Before its first step the horse is about to trot off.
         var ahead = Plugin.Pace.Value && _ride.selectedCourse.mode != SidescrollerMode.WALKING
-            ? _plan.Guide.Changes(_watch.State, _watch.Busy, TrackAhead.Seconds)
+            ? _plan.Guide.Changes(_watch.Soon, _watch.Busy, TrackAhead.Seconds)
             : new List<PaceChange>();
         var isSlowingDown = ShowHint(ahead);
         ShowStrip(ahead);
@@ -82,15 +84,19 @@ internal sealed class RideSession
     {
         var full = Plugin.Help.Value == HelpLevel.Full;
         var canAct = Plugin.Help.Value != HelpLevel.Off && !_ride.isPaused && _ride.allowPlayerInput && !_ride.isFalling;
-        var fear = full && Plugin.ScaryThings.Value ? FearGuide.Look(_ride) : default;
-        var change = _plan.Guide.Hint(_watch.State, _watch.Busy, ahead);
+        var fear = full && Plugin.ScaryThings.Value ? _fearGuide.Look(_ride) : default;
+        _balks = canAct && fear.Balks;
+        // The last key has not taken effect yet, and another one would only add stress.
+        if (fear.Hint == HintKind.Faster && _watch.Soon.Pace >= Pace.Walk)
+            fear = fear with { Hint = HintKind.None };
+        var change = _plan.Guide.Hint(_watch.Soon, _watch.Busy, ahead);
         var jumpSeconds = JumpSeconds();
         var demands = new Demands(
             fear.IsScared,
             fear.Hint,
-            _watch.State.Pace,
-            full && change is { } wish && !IsTakingLastStep(wish.Pace) ? change : null,
-            full && ahead.Count > 0 && !IsTakingLastStep(ahead[0].Pace) ? ahead[0].Seconds : float.PositiveInfinity,
+            _watch.Soon.Pace,
+            full && change is { } wish && !WillReachItself(wish.Pace) ? change : null,
+            full && ahead.Count > 0 && !WillReachItself(ahead[0].Pace) ? ahead[0].Seconds : float.PositiveInfinity,
             jumpSeconds,
             full && Plugin.PaceWarnings.Value ? KeepPace() : HintKind.None,
             _watch.Busy > 0f,
@@ -133,16 +139,10 @@ internal sealed class RideSession
             : float.PositiveInfinity;
 
     /// <summary>
-    /// Whether the horse reaches the pace without another key, because the last one has not taken effect
-    /// yet or because it is about to change its pace by itself. A further press would be a step too much.
+    /// Whether the horse reaches the pace without a key, because it is about to change its pace by itself.
+    /// A press would be a step too much.
     /// </summary>
-    private bool IsTakingLastStep(Pace pace)
-    {
-        var steps = (int)pace - (int)_ride.currentGait;
-        if (Time.time < RidePrompts.PaceChangeDue)
-            return Math.Abs(steps) <= 1;
-        return WillChangeItself() && steps == (_ride.unplannedGaitChangeFaster ? 1 : -1);
-    }
+    private bool WillReachItself(Pace pace) => WillChangeItself() && (int)pace - (int)_ride.currentGait == (_ride.unplannedGaitChangeFaster ? 1 : -1);
 
     private bool WillChangeItself() =>
         _ride.showedGaitChangeWarning && !_ride.isExplosive && _ride.currentGait >= Gait.WALK && Time.time < _ride.timestampNextUnplannedGaitChange;
@@ -219,10 +219,10 @@ internal sealed class RideSession
         var paces = new List<(float, string, bool)>();
         if (Plugin.Help.Value == HelpLevel.Full && _watch.SecondsSinceStart > 0f)
         {
-            var from = _watch.State.Pace;
+            var from = _watch.Soon.Pace;
             foreach (var change in ahead)
             {
-                if (change.Pace == Pace.BackUp || paces.Count == 0 && IsTakingLastStep(change.Pace))
+                if (change.Pace == Pace.BackUp || paces.Count == 0 && WillReachItself(change.Pace))
                     continue;
                 paces.Add((change.Seconds, Lang.ge((Gait)(int)change.Pace), change.Pace > from));
                 from = change.Pace;
@@ -247,10 +247,12 @@ internal sealed class RideSession
     {
         if (Time.time < _messageUntil)
             _forecast.ShowOnly(Texts.HelpChanged(Plugin.Help.Value));
+        else if (_balks)
+            _forecast.ShowOnly(Texts.Balks);
         else if (Plugin.Help.Value != HelpLevel.Full || !Plugin.Forecast.Value)
             _forecast.ShowOnly("");
         else
-            _forecast.Update(_plan.Now, _watch, isSlowingDown);
+            _forecast.Update(_plan.Now, _plan.StrengthToFinish, _watch, isSlowingDown);
     }
 
     private void ShowReview()
@@ -285,6 +287,7 @@ internal sealed class RideSession
             PaceReason.RestBeforeJump => Texts.RestBeforeJump,
             PaceReason.ForJump => Texts.ForJump,
             PaceReason.MakeRoom => Texts.MakeRoom,
+            PaceReason.ForScare => Texts.ForScare,
             _ => "",
         };
 }

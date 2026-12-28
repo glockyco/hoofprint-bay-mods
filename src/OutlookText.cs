@@ -22,6 +22,7 @@ internal static class OutlookText
             RideProblem.JumpsTooHigh => $" ({Texts.HighJumps(outlook.JumpsTooHigh)})",
             RideProblem.TooSlow => $" ({Texts.OverTimeLimit})",
             RideProblem.Overworked => $" ({Texts.Overworked})",
+            RideProblem.TooScared => $" ({Texts.TooScared})",
             RideProblem.LowConfidence => $" ({Texts.LowConfidence})",
             RideProblem.Mistakes => $" ({Texts.HardJumps})",
             _ => "",
@@ -34,11 +35,14 @@ internal static class OutlookText
     }
 
     /// <summary>What to expect before the start.</summary>
-    public static string Card(in Outlook outlook)
+    /// <param name="strengthToFinish">The strength that would make a likely failure a likely success, or null.</param>
+    public static string Card(in Outlook outlook, int? strengthToFinish)
     {
         var card = Line(outlook);
         if (outlook.TimeLimit > 0f && !float.IsPositiveInfinity(outlook.Seconds))
             card += "\n" + Paint(TimeColor(outlook), Texts.UsualTime(Clock(outlook.Seconds), Clock(outlook.TimeLimit)));
+        if (strengthToFinish is { } strength)
+            card += "\n" + Texts.StrengthToFinish(strength);
         return card;
     }
 

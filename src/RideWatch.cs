@@ -32,6 +32,9 @@ internal sealed class RideWatch
     /// <summary>The place on the planned course, the pace and the strength.</summary>
     public RideState State { get; private set; }
 
+    /// <summary>The same with the pace that the horse is about to have, because the player has already pressed the key.</summary>
+    public RideState Soon => Time.time < RidePrompts.PaceChangeDue ? State with { Pace = RidePrompts.PaceAskedFor } : State;
+
     /// <summary>The metres by which the track differs from the plan. Large values mean a wrong plan.</summary>
     public float Correction => _correction;
 

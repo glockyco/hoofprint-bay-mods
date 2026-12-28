@@ -11,6 +11,7 @@ internal enum PaceReason
     ForGate,
     RestBeforeJump,
     MakeRoom,
+    ForScare,
     SetOff,
 }
 
@@ -141,7 +142,11 @@ internal sealed class Guide
             var isFlying = busySeconds > 0f;
             var speed = isFlying ? RideRules.FlightSpeed(state.Pace) : RideRules.Speed(state.Pace);
             var strength = Math.Min(_rider.MaxStrength, state.Strength + RideRules.Rate(state.Pace, _rider.Endurance) * Tick);
-            state = new RideState(Math.Max(0f, state.Place + speed * Tick), state.Pace, strength);
+            var place = Math.Max(0f, state.Place + speed * Tick);
+            var pace = _course.PaceAfterScares(state.Place, place, state.Pace, _rider.Trust);
+            if (pace == null)
+                busySeconds = Scare.BalkSeconds;
+            state = new RideState(place, pace ?? Pace.Stand, strength);
             if (state.Pace >= Pace.Walk && next < _course.Jumps.Count && state.Place >= _course.Jumps[next].TakeOffAt(state.Pace))
             {
                 var jump = _course.Jumps[next++];
@@ -161,6 +166,12 @@ internal sealed class Guide
             return hasJump ? PaceReason.RestBeforeJump : PaceReason.SaveStrength;
         if (_course.Goal == PaceGoal.Free && wanted > state.Pace && state.Pace <= Pace.Walk && !NeedsPace(state, wanted, next))
             return PaceReason.SetOff;
+        foreach (var scare in _course.Scares)
+        {
+            var ahead = scare.NoticedFrom(_rider.Trust) - state.Place;
+            if (wanted < state.Pace && ahead is > 0f and < 15f && scare.Meet(state.Pace, _rider.Trust) == null)
+                return PaceReason.ForScare;
+        }
         foreach (var gate in _course.Gates)
         {
             if (gate.Place < state.Place - 1f || gate.Pace == state.Pace)

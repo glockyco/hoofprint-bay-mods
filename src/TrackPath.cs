@@ -117,7 +117,7 @@ internal sealed class TrackPath
     {
         var seconds = Length / RideRules.Speed(Pace.Canter);
         foreach (var (thing, _) in ScaryThings)
-            seconds += Fright.Delay(thing, trust);
+            seconds += new Scare(0f, thing.scariness, thing.thresholdOffset).Delay(trust);
         return seconds;
     }
 

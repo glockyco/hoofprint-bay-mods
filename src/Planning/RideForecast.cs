@@ -8,6 +8,7 @@ internal enum RideProblem
 {
     None,
     TooWeak,
+    TooScared,
     JumpsTooHigh,
     TooSlow,
     Overworked,
@@ -34,11 +35,11 @@ internal static class RideForecast
     {
         const int rides = 60;
         var random = new Random(1);
-        var (succeeded, weak, slow, refused, knocked) = (0, 0, 0, 0, 0);
+        var (succeeded, weak, scared, slow, refused, knocked) = (0, 0, 0, 0, 0, 0);
         var times = new List<float>();
         for (var i = 0; i < rides; i++)
         {
-            var ride = new SimulatedRide(course, rider, random, (ride, _) => ride.Busy > 0f ? null : planner.Advise(ride.State)) { Tick = 0.1f };
+            var ride = new SimulatedRide(course, rider, random, (ride, _) => ride.Busy > 0f ? null : planner.Advise(ride.Soon)) { Tick = 0.1f };
             if (progress is { } begun)
                 ride.Continue(begun);
             ride.Finish();
@@ -46,7 +47,9 @@ internal static class RideForecast
                 times.Add(ride.Seconds);
             if (ride.Succeeded)
                 succeeded++;
-            if (!ride.HasArrived)
+            if (ride.HasBolted)
+                scared++;
+            else if (!ride.HasArrived)
                 weak++;
             if (course.TimeLimit > 0f && ride.Seconds > course.TimeLimit)
                 slow++;
@@ -66,6 +69,7 @@ internal static class RideForecast
         var often = rides / 10;
         var problem =
             weak > often ? RideProblem.TooWeak
+            : scared > often ? RideProblem.TooScared
             : tooHigh > 0 ? RideProblem.JumpsTooHigh
             : slow > often ? RideProblem.TooSlow
             : injuryChance > 0f ? RideProblem.Overworked

@@ -27,7 +27,7 @@ The chance assumes that you follow the hints. The rest is up to your horse: whet
 
 ### Before the start
 
-A card shows the same line, the time you can expect and the time limit. You can still go back and choose another horse or course.
+A card shows the same line, the time you can expect and the time limit. If your horse will probably fail, the card says how much strength would be enough, so you know how far to train it. You can still go back and choose another horse or course.
 
 ### During the ride
 
@@ -38,7 +38,7 @@ One large hint at a time shows the key that matters most right now.
 | Jump | Press the key when the bar is full and the key turns orange. |
 | Speed up, Slow down | Press the key as soon as the hint appears, until your horse goes at the pace shown. The line below says why, such as "rest before the jump". With "2x", your horse needs two presses for each step. |
 | Keep the pace, with a blue key | Press the key to stop your horse from changing pace by itself. It appears only when the new pace would hurt. |
-| Back up | Move back to get a run-up, or to get away from something scary. |
+| Back up | Move back to get a run-up, or to get away from something scary. Near it, every key for more speed adds stress, and a horse that is too stressed runs away and ends the ride. |
 | Praise | Praise your horse to calm it near something scary. |
 | Select | Switch to the other path at a fork. It appears only when that path is easier or faster for your horse. |
 
@@ -48,7 +48,7 @@ Without a time limit you choose the pace. Hints then come only for a jump, for l
 
 The hints show your own key settings.
 
-The yellow pointer above the strength bar shows how much strength is left at the finish if you keep your pace. It turns red when you need to slow down, because the horse would run out of strength. "Tight" and "too slow" at the top right warn you about the time limit. "Risky" means that the horse may get injured or refuse.
+The yellow pointer above the strength bar shows how much strength is left at the finish if you keep your pace. It turns red when you need to slow down, because the horse would run out of strength. "Tight" and "too slow" at the top right warn you about the time limit. "Risky" means that the horse may get injured or refuse. "Wait a moment" means that your horse has balked and ignores all keys for about two seconds.
 
 ### After the ride
 

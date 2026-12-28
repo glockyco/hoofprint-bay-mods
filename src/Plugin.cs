@@ -79,8 +79,13 @@ public sealed class Plugin : BasePlugin
     [HarmonyPostfix]
     private static void AfterPacePressed(Sidescroller __instance, (IntPtr, IntPtr) __state)
     {
-        if (PendingChanges(__instance) != __state)
-            RidePrompts.PaceChangeDue = Time.time + RideRules.ChangeDelay(__instance.horse.Data.trust) + 0.05f;
+        var pending = PendingChanges(__instance);
+        if (pending == __state)
+            return;
+        // Two quick presses are two steps.
+        var from = Time.time < RidePrompts.PaceChangeDue ? RidePrompts.PaceAskedFor : (Pace)(int)__instance.currentGait;
+        RidePrompts.PaceAskedFor = from + (pending.Item1 != __state.Item1 ? 1 : -1);
+        RidePrompts.PaceChangeDue = Time.time + RideRules.ChangeDelay(__instance.horse.Data.trust) + 0.05f;
     }
 
     private static (IntPtr, IntPtr) PendingChanges(Sidescroller ride) =>
