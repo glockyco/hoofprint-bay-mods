@@ -1,0 +1,64 @@
+using System;
+
+namespace RidingPrompts;
+
+/// <summary>A plan for a ride and what to expect from it.</summary>
+internal sealed record Preparation(Course Course, Rider Rider, Planner Planner, Outlook Outlook, float TimeWeight)
+{
+    /// <summary>
+    /// How much a second may count. A ride with a time limit gets the calmest plan that arrives with
+    /// time to spare, because arriving earlier gains nothing.
+    /// </summary>
+    private static readonly float[] WeightsWithinLimit = { 0.1f, 0.4f, 1f };
+    private const float ShareOfLimit = 0.93f;
+
+    /// <param name="injuryChance">The chance that an overworked horse gets injured on the way.</param>
+    /// <param name="progress">Where the ride is, or null before the start.</param>
+    /// <param name="isRough">Enough for a list.</param>
+    public static Preparation For(Course course, Rider rider, float injuryChance, RideProgress? progress = null, bool isRough = false)
+    {
+        var weights = course.Goal switch
+        {
+            PaceGoal.WithinLimit => WeightsWithinLimit,
+            // The score of a Caprilli test counts only the paces.
+            PaceGoal.Fastest when !course.HoldsGatePace => new[] { 1f },
+            _ => new[] { 0f },
+        };
+        Preparation? best = null;
+        foreach (var weight in weights)
+        {
+            var planner = new Planner(course, rider, weight, isRough);
+            var outlook = RideForecast.Of(course, rider, planner, injuryChance, progress);
+            // More haste must not cost the finish.
+            if (best == null || outlook.FinishChance >= best.Outlook.FinishChance)
+                best = new Preparation(course, rider, planner, outlook, weight);
+            if (outlook.Seconds < course.TimeLimit * ShareOfLimit)
+                break;
+        }
+        return best!;
+    }
+
+    /// <summary>The same plan with the prospects from where the ride is now.</summary>
+    public Preparation Continue(float injuryChance, in RideProgress progress) =>
+        this with { Outlook = RideForecast.Of(Course, Rider, Planner, injuryChance, progress) };
+
+    /// <summary>Whether the plan has become too slow for the time limit and a faster one is left to try.</summary>
+    public bool NeedsMoreHaste => Course.Goal == PaceGoal.WithinLimit && TimeWeight < 1f && Outlook.Seconds > Course.TimeLimit * 0.97f;
+
+    /// <summary>The strength left at the finish if the horse keeps its pace, or 0 when it does not last.</summary>
+    public float StrengthAtFinish(in RideState state)
+    {
+        var pace = state.Pace < Pace.Walk ? Pace.Walk : state.Pace;
+        var strength = state.Strength;
+        var place = state.Place;
+        for (var i = Course.NextJump(state.Place); i < Course.Jumps.Count; i++)
+        {
+            var jump = Course.Jumps[i];
+            strength = Math.Min(Rider.MaxStrength, strength + RideRules.Rate(pace, Rider.Endurance) * Math.Max(0f, jump.Place - place) / RideRules.Speed(pace));
+            strength -= jump.Cost(pace, strength);
+            place = jump.Place;
+        }
+        strength += RideRules.Rate(pace, Rider.Endurance) * Math.Max(0f, Course.Length - place) / RideRules.Speed(pace);
+        return Math.Clamp(strength, 0f, Rider.MaxStrength);
+    }
+}

@@ -29,12 +29,13 @@ internal static class Texts
     public static string OverTimeLimit => In("over the time limit", "über dem Zeitlimit");
     public static string Overworked => In("overworked", "überanstrengt");
     public static string LowConfidence => In("low confidence", "wenig Vertrauen");
+    public static string HardJumps => In("difficult jumps", "schwierige Sprünge");
     public static string Risky => In("risky", "riskant");
     public static string Tight => In("tight", "knapp");
 
     public static string FinishChance(int percent) => In($"Finish chance: {percent}%", $"Chance aufs Ziel: {percent} %");
 
-    public static string BestTime(string best, string limit) => In($"Best time: {best} of {limit}", $"Bestzeit: {best} von {limit}");
+    public static string UsualTime(string time, string limit) => In($"Expected time: {time} of {limit}", $"Erwartete Zeit: {time} von {limit}");
 
     public static string HighJumps(int jumps) => jumps == 1
             ? In("1 jump too high", "1 Sprung zu hoch")

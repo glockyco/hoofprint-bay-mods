@@ -1,186 +1,133 @@
 using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace RidingPrompts;
 
 /// <summary>
-/// Applies the pace model to a horse on a course. The outlook before the start needs no running
-/// ride. During a ride the plan follows what really happens.
+/// The plan of the running ride. It is made before the start and renewed in the background when the
+/// player takes another path, when the horse's trust changes or when the time gets short.
 /// </summary>
 internal sealed class RidePlan
 {
-    /// <summary>Below this confidence a horse refuses at random.</summary>
-    private const int ConfidentTrust = 33;
-    private const float RefusalChancePerJump = 0.3f;
+    private const float SecondsBetweenChecks = 3f;
 
-    /// <summary>Outside competitions this many refusals or knocks fail the ride.</summary>
-    private const int FailingRefusals = 3;
-    private const int FailingKnocks = 4;
-
-    /// <summary>
-    /// Strength to spare above what a jump needs. It keeps falling on the way there, and just below
-    /// the limit a well-timed jump still knocks the fence.
-    /// </summary>
-    private const float StrengthMargin = 2f;
-
-    private readonly CourseLayout _course;
+    private readonly Sidescroller _ride;
     private readonly HorseData _horse;
-    private readonly PaceModel _model;
-    private readonly float _strength;
     private readonly bool _startsOverworked;
-    private readonly float _strengthToKeep;
-    private readonly int _jumpsTooHigh;
-    private readonly int _canterJumps;
-    private readonly float _delay;
+    private readonly List<(SidescrollerObstacle, float)> _rolled;
+    private readonly Dictionary<(int Round, int Fork), bool> _choices = new();
+    private readonly JumpMap _jumpMap;
+    private CourseLayout _layout;
+    private Task<Preparation>? _work;
+    private float _nextCheck;
 
-    /// <summary>The rehearsal before the start did not get to the finish.</summary>
-    private readonly bool _runsOut;
-    private float _nextUpdate;
-
-    /// <summary>The pace to ride now, or NONE when any pace is fine.</summary>
-    public Gait Target { get; private set; } = Gait.NONE;
-
-    /// <summary>What to expect from the rest of the ride.</summary>
-    public Outlook Outlook { get; private set; }
-
-    /// <summary>The finishing time if the horse follows the plan.</summary>
-    public float PlannedTime { get; private set; }
-
-    /// <summary>The strength left at the finish if the horse keeps its current pace.</summary>
-    public float StrengthAtFinish { get; private set; }
-
-    /// <summary>The horse runs out of strength before the finish unless it slows down.</summary>
-    public bool MustSlowDown { get; private set; }
-
-    public float Elapsed { get; private set; }
-
-    public float DistanceLeft { get; private set; }
-
-    public int JumpsLeft { get; private set; }
-
-    public int Jumps => _course.Jumps;
-
-    public RidePlan(CourseLayout course, HorseData horse)
+    public RidePlan(Sidescroller ride)
     {
-        _course = course;
-        _horse = horse;
-        _strength = horse.GetStrength(true);
-        _startsOverworked = horse.exercise >= horse.GetTodaysExhaustionExercise();
-        var goal =
-            course.IsCompetition ? PaceGoal.Fastest
-            : course.TimeLimit > 0f ? PaceGoal.WithinLimit
-            : PaceGoal.Free;
-        _model = new PaceModel(goal, ValueLibrary.i.gaitSpeeds);
-
-        _strengthToKeep = 0f;
-        foreach (var jump in course.JumpsPerRound)
+        _ride = ride;
+        _horse = ride.horse.Data;
+        _startsOverworked = _horse.exercise >= _horse.GetTodaysExhaustionExercise();
+        _layout = Lay();
+        // The jumps of a rolled course belong to no section of the track.
+        _rolled = new List<(SidescrollerObstacle, float)>();
+        foreach (var obstacle in ride.currentCourseObstacles)
         {
-            if (!JumpLimits.CanClear(jump, _strength))
-                _jumpsTooHigh += course.Rounds;
-            else if (JumpLimits.StrengthNeeded(jump) is > 0f and var needed)
-                _strengthToKeep = Math.Max(_strengthToKeep, needed + StrengthMargin);
-            if (!JumpLimits.CanClear(jump, Gait.GALLOP, _strength) || !jump.preferredGaits.Contains(Gait.GALLOP))
-                _canterJumps += course.Rounds;
+            if (obstacle != null && obstacle.GetComponentInParent<SidescrollerGroundElement>() == null)
+                _rolled.Add((obstacle, obstacle.transform.position.x - ride.horse.transform.position.x));
         }
-        foreach (var thing in course.ScaryThingsPerRound)
-            _delay += Fright.Delay(thing, horse.trust) * course.Rounds;
-
-        if (course.Gates == null && course.Jumps > 0)
-        {
-            var jumps = course.DescribeJumps(_strength, withRolled: true);
-            _runsOut = !Rehearsal.Ride(goal, ValueLibrary.i.gaitSpeeds, jumps, course.Length, _strength, horse.GetEndurance(true), _strengthToKeep, course.TimeLimit).Finished;
-        }
-
-        DistanceLeft = course.Length;
-        JumpsLeft = course.Jumps;
-        Predict(_strength, Pace.Walk, refusals: 0);
+        // A fixed course has its jumps in the same way, but knows them from the start.
+        if (ride.selectedCourse.obstaclesForProceduralGeneration.Length == 0)
+            _rolled.Clear();
+        _jumpMap = _layout.MapJumps(_rolled);
+        Now = Preparation.For(_layout.Describe(_rolled), RiderNow(), InjuryChance(0f));
+        Guide = new Guide(Now.Course, Now.Rider, Now.Planner);
     }
 
-    /// <summary>Whether a rest does not fail the ride. In competitions time only costs penalties.</summary>
-    public bool HasTimeFor(float seconds) =>
-        _course.IsCompetition || _course.TimeLimit <= 0f || Outlook.FastestTime + seconds < _course.TimeLimit;
+    public Preparation Now { get; private set; }
 
-    public void Update(Sidescroller ride)
+    public Guide Guide { get; private set; }
+
+    public float LengthOnBar => _layout.LengthOnBar;
+
+    /// <summary>What to expect from a ride that has not begun, for the lists.</summary>
+    public static float InjuryChanceAtStart(HorseData horse) => horse.exercise >= horse.GetTodaysExhaustionExercise() ? 0.5f : 0f;
+
+    /// <summary>The jumps still ahead on the progress bar.</summary>
+    public List<float> JumpsAhead(RideWatch watch) =>
+        _jumpMap.Ahead(_ride.normalizedProgress * LengthOnBar, watch.StandingOnBar, watch.EndOfTrack(LengthOnBar));
+
+    public void Update(RideWatch watch)
     {
-        Elapsed = ride.timestampCourseStart > 0f ? Time.time - ride.timestampCourseStart : 0f;
-        if (Time.time < _nextUpdate)
+        if (_work is { IsCompleted: true } done)
+        {
+            _work = null;
+            if (done.IsFaulted)
+                throw done.Exception!;
+            var renewed = done.Result.Planner != Now.Planner;
+            Now = done.Result;
+            if (renewed)
+                Guide = new Guide(Now.Course, Now.Rider, Now.Planner);
+        }
+        if (_work != null || _ride.courseFinished || watch.SecondsSinceStart <= 0f)
             return;
-        _nextUpdate = Time.time + 0.25f;
 
-        var left = 1f - Mathf.Clamp01(ride.normalizedProgress);
-        DistanceLeft = _course.Length * left;
-        JumpsLeft = Mathf.CeilToInt(_course.Jumps * left);
-        var state = Predict(ride.currentStrength, (Pace)Math.Max((int)Gait.WALK, (int)ride.currentGait), ride.refusals.Count);
-        Pace? wanted = ride.selectedCourse.mode == SidescrollerMode.RIDING ? _model.Choose(state) : null;
-        Target = wanted is { } pace ? (Gait)pace : Gait.NONE;
-        // In a Caprilli test the gates set the pace, so slowing down is no choice there.
-        MustSlowDown =
-            _course.Gates != null
-                ? Outlook.Problem == RideProblem.TooWeak
-                : PaceModel.MustSlowDown(state.Strength, StrengthAtFinish, state.Pace, wanted);
+        var tookOtherPath = TookOtherPath();
+        if (!tookOtherPath && Time.time < _nextCheck)
+            return;
+        _nextCheck = Time.time + SecondsBetweenChecks;
+
+        // Only plain numbers go to the other thread, because it must not touch the game.
+        var (now, rider, progress, injury) = (Now, RiderNow(), watch.Progress, InjuryChance(watch.State.Place));
+        var course = tookOtherPath ? (_layout = Lay()).Describe(_rolled) : now.Course;
+        var isNew = tookOtherPath || Math.Abs(rider.Trust - now.Rider.Trust) >= 8f || RideRules.Presses(rider.Trust) != RideRules.Presses(now.Rider.Trust);
+        _work = Task.Run(() =>
+        {
+            if (isNew)
+                return Preparation.For(course, rider, injury, progress);
+            var next = now.Continue(injury, progress);
+            return next.NeedsMoreHaste ? Preparation.For(course, rider, injury, progress) : next;
+        });
     }
 
-    private RideState Predict(float strength, Pace pace, int refusals)
-    {
-        var state = new RideState(
-            DistanceLeft,
-            JumpsLeft,
-            strength,
-            _strength,
-            _horse.GetEndurance(true),
-            _course.TimeLimit - Elapsed,
-            pace,
-            _strengthToKeep,
-            Mathf.CeilToInt(_canterJumps * DistanceLeft / _course.Length),
-            _delay * DistanceLeft / _course.Length
-        );
-        PlannedTime = Elapsed + _model.PlannedTime(state);
-        StrengthAtFinish = _model.StrengthAtFinish(state);
+    private Rider RiderNow() => new(_horse.GetStrength(true), _horse.GetEndurance(true), _horse.trust);
 
-        var fastest = Elapsed + _model.FastestTime(state);
-        var lowestStrength = strength;
-        if (_course.Gates != null)
-        {
-            var (seconds, lowest) = _course.Gates.From(_course.Length - DistanceLeft, strength, _strength, state.Endurance, JumpsLeft);
-            PlannedTime = fastest = Elapsed + seconds;
-            lowestStrength = lowest;
-        }
-        var injury = InjuryChance();
-        var refusal = FailingRefusalsChance(refusals);
-        var tooHigh = _jumpsTooHigh > 0;
-        var tooSlow = _course.TimeLimit > 0f && fastest > _course.TimeLimit;
-        var tooWeak = lowestStrength <= 0f || (_runsOut && Elapsed <= 0f);
-        var problem =
-            tooWeak ? RideProblem.TooWeak
-            : tooHigh && (_jumpsTooHigh >= FailingKnocks || !tooSlow) ? RideProblem.JumpsTooHigh
-            : tooSlow ? RideProblem.TooSlow
-            : injury > 0f && injury >= refusal ? RideProblem.Overworked
-            : refusal > 0f ? RideProblem.LowConfidence
-            : RideProblem.None;
-        // In a competition, high jumps and a slow ride only cost penalties.
-        var outOfReach = tooWeak || (!_course.IsCompetition && (tooSlow || _jumpsTooHigh >= FailingKnocks));
-        Outlook = new Outlook((1f - injury) * (1f - refusal), fastest, _course.TimeLimit, _jumpsTooHigh, problem, outOfReach);
-        return state;
+    private CourseLayout Lay()
+    {
+        var game = DataManager.i;
+        return new CourseLayout(
+            _ride.selectedCourse,
+            game.currentlySelectedCourseType,
+            game.currentlySelectedCourseIndex,
+            _horse,
+            _ride.randomForegroundElementOrder,
+            _choices
+        );
+    }
+
+    /// <summary>Whether the horse has just passed a fork on a way that the plan did not take.</summary>
+    private bool TookOtherPath()
+    {
+        var fork = RidePrompts.ReachedFork;
+        if (fork == null || fork.sge.nextGroundInstance == null || fork.sge.instantiatedFromPrefab == null)
+            return false;
+        var key = (_ride.currentRound - 1, fork.sge.instantiatedFromPrefab.GetInstanceID());
+        if (_choices.ContainsKey(key))
+            return false;
+        _choices[key] = fork.goAlternate;
+        return _layout.Choice(key.Item1, key.Item2) is { } planned && planned != fork.goAlternate;
     }
 
     /// <summary>
     /// A horse that starts over its exercise limit gets injured at a random point between the start
     /// and twice the length of the course.
     /// </summary>
-    private float InjuryChance() => _startsOverworked ? DistanceLeft / (_course.Length + DistanceLeft) : 0f;
-
-    /// <summary>The chance that random refusals add up to a failed ride.</summary>
-    private float FailingRefusalsChance(int refusals)
+    private float InjuryChance(float place)
     {
-        if (_course.IsCompetition || JumpsLeft == 0 || _horse.trust >= ConfidentTrust)
+        if (!_startsOverworked)
             return 0f;
-        var chance = 0f;
-        var term = Mathf.Pow(1f - RefusalChancePerJump, JumpsLeft);
-        for (var more = 0; more < FailingRefusals - refusals; more++)
-        {
-            chance += term;
-            term *= RefusalChancePerJump * (JumpsLeft + more) / (more + 1);
-        }
-        return 1f - chance;
+        var length = Now?.Course.Length ?? 1f;
+        var left = Math.Max(0f, length - place);
+        return left / (length + left);
     }
 }

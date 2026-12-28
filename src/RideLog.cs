@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Reflection;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace RidingPrompts;
 
@@ -16,6 +17,7 @@ internal sealed class RideLog
 {
     private readonly Sidescroller _ride;
     private readonly RidePlan _plan;
+    private readonly RideWatch _watch;
     private readonly StreamWriter _file;
     private readonly float _opened = Time.time;
     private readonly Dictionary<string, string> _shown = new();
@@ -34,10 +36,11 @@ internal sealed class RideLog
     private int _refusals;
     private bool _closed;
 
-    public RideLog(Sidescroller ride, RidePlan plan)
+    public RideLog(Sidescroller ride, RidePlan plan, RideWatch watch)
     {
         _ride = ride;
         _plan = plan;
+        _watch = watch;
         _modelStrength = ride.currentStrength;
 
         var directory = Path.Combine(BepInEx.Paths.BepInExRootPath, "RidingPrompts");
@@ -46,23 +49,42 @@ internal sealed class RideLog
         _file = new StreamWriter(Path.Combine(directory, name)) { AutoFlush = true };
 
         var horse = ride.horse.Data;
+        var outlook = plan.Now.Outlook;
         var version = typeof(RideLog).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
         _file.WriteLine(
             FormattableString.Invariant(
-                $"# ride course={ride.selectedCourse.name} mod={version} game={Application.version} help={Plugin.Help.Value} auto_jump={DataManager.i.settings.autoJump} trust={horse.trust} strength={horse.GetStrength(true):F0} endurance={horse.GetEndurance(true):F0} exercise={horse.exercise:F0} finish_chance={plan.Outlook.FinishChance:F2} problem={plan.Outlook.Problem} limit={plan.Outlook.TimeLimit:F0} jumps={plan.Jumps} too_high={plan.Outlook.JumpsTooHigh}"
+                $"# ride course={ride.selectedCourse.name} mod={version} game={Application.version} help={Plugin.Help.Value} auto_jump={DataManager.i.settings.autoJump} trust={horse.trust} strength={horse.GetStrength(true):F0} endurance={horse.GetEndurance(true):F0} exercise={horse.exercise:F0} finish_chance={outlook.FinishChance:F2} problem={outlook.Problem} limit={outlook.TimeLimit:F0} jumps={plan.Now.Course.Jumps.Count} too_high={outlook.JumpsTooHigh}"
             )
         );
+        // The course itself, so that the ride can be repeated in a test.
+        foreach (var line in plan.Now.Course.Write().TrimEnd().Split('\n'))
+            _file.WriteLine("#= " + line);
         _file.WriteLine("time,distance_left,jumps_left,gait,target,strength,model_strength,trust,predicted_time,slowest_frame_ms");
     }
 
-    /// <summary>Notes a hint when it appears, changes or disappears.</summary>
-    /// <param name="slot">The place on the screen, because one hint of each kind can be visible at a time.</param>
-    public void Shown(string slot, string hint)
+    /// <summary>Notes the hint when it appears, changes or disappears.</summary>
+    public void Shown(HintKind kind, bool isDue, string detail, string reason)
     {
-        if (_closed || _shown.GetValueOrDefault(slot, "none") == hint)
-            return;
-        _shown[slot] = hint;
-        Event("hint", slot + " " + hint);
+        var isAction = kind is HintKind.Jump or HintKind.OtherPath or HintKind.Praise;
+        var name = kind switch
+        {
+            HintKind.OtherPath => "Select",
+            HintKind.KeepWithFaster => "Faster",
+            HintKind.KeepWithSlower => "Slower",
+            _ => kind.ToString(),
+        };
+        var text = isAction ? (kind == HintKind.Jump && isDue ? "Jump now" : name) : $"{name} {(isDue ? "now" : "soon")} {detail.TrimStart(':', ' ')} {reason}";
+        Shown("pace", kind == HintKind.None || isAction ? "none" : text);
+        Shown("action", isAction ? text : "none");
+    }
+
+    public void NoteKeys()
+    {
+        NoteKey(_ride.inputRidingFaster, "Faster");
+        NoteKey(_ride.inputRidingSlower, "Slower");
+        NoteKey(_ride.inputRidingJump, "Jump");
+        NoteKey(_ride.inputRidingSelect, "Select");
+        NoteKey(_ride.inputRidingPraise, "Praise");
     }
 
     public void Event(string kind, string detail)
@@ -76,8 +98,8 @@ internal sealed class RideLog
     {
         var strength = _modelStrength;
         var gait = _ride.currentGait;
-        _modelStrength -= JumpLimits.Cost(obstacle, gait, strength);
-        var window = JumpWindow.For(obstacle.name, (Pace)(int)gait);
+        _modelStrength -= FenceReader.Read(obstacle, 0f).Cost((Pace)(int)gait, strength);
+        var window = Fence.Of(obstacle.name).Window((Pace)(int)gait);
         var timing = seconds < window.Earliest ? "early" : seconds > window.Latest ? "late" : "good";
         Event(
             "jump",
@@ -96,21 +118,21 @@ internal sealed class RideLog
         if (_ride.courseFinished)
             return;
 
-        var rate = PaceModel.Rate((Pace)(int)_ride.currentGait, _ride.horse.Data.GetEndurance(true));
+        var rate = RideRules.Rate((Pace)(int)_ride.currentGait, _ride.horse.Data.GetEndurance(true));
         _modelStrength = Mathf.Clamp(_modelStrength + rate * Time.deltaTime, 0f, _ride.currentMaxStrength);
 
-        if (Time.time < _nextRow || _plan.Elapsed <= 0f)
+        if (Time.time < _nextRow || _watch.SecondsSinceStart <= 0f)
             return;
         _nextRow = Time.time + 0.25f;
         if (_firstPrediction == 0f)
         {
-            _firstPrediction = _plan.PlannedTime;
+            _firstPrediction = _plan.Now.Outlook.Seconds;
             Event("start", "");
         }
         _worstStrengthError = Math.Max(_worstStrengthError, Math.Abs(_modelStrength - _ride.currentStrength));
         _file.WriteLine(
             FormattableString.Invariant(
-                $"{Time.time - _opened:F2},{_plan.DistanceLeft:F1},{_plan.JumpsLeft},{_ride.currentGait},{_plan.Target},{_ride.currentStrength:F1},{_modelStrength:F1},{_ride.horse.Data.trust},{_plan.PlannedTime:F1},{_slowestFrame * 1000f:F0}"
+                $"{Time.time - _opened:F2},{_plan.Now.Course.Length - _watch.State.Place:F1},{_plan.Now.Course.Jumps.Count - _plan.Now.Course.NextJump(_watch.State.Place)},{_ride.currentGait},{_shown.GetValueOrDefault("pace", "none").Split(' ')[0]},{_ride.currentStrength:F1},{_modelStrength:F1},{_ride.horse.Data.trust},{_plan.Now.Outlook.Seconds:F1},{_slowestFrame * 1000f:F0}"
             )
         );
         _slowestFrame = 0f;
@@ -125,11 +147,25 @@ internal sealed class RideLog
         Event("end", ending);
         _file.WriteLine(
             FormattableString.Invariant(
-                $"# summary actual_time={_plan.Elapsed:F1} first_prediction={_firstPrediction:F1} worst_strength_error={_worstStrengthError:F1} strength_left={_ride.currentStrength:F0} distance_left={_plan.DistanceLeft:F0} knocks={_knocks} falls={_falls} refusals={_refusals} missed_gates={_ride.missedGates.Count}"
+                $"# summary actual_time={_watch.SecondsSinceStart:F1} first_prediction={_firstPrediction:F1} worst_strength_error={_worstStrengthError:F1} strength_left={_ride.currentStrength:F0} distance_left={_plan.Now.Course.Length - _watch.State.Place:F0} knocks={_knocks} falls={_falls} refusals={_refusals} missed_gates={_ride.missedGates.Count}"
             )
         );
         _closed = true;
         _file.Dispose();
+    }
+
+    private void Shown(string slot, string hint)
+    {
+        if (_closed || _shown.GetValueOrDefault(slot, "none") == hint)
+            return;
+        _shown[slot] = hint;
+        Event("hint", slot + " " + hint);
+    }
+
+    private void NoteKey(InputActionReference input, string key)
+    {
+        if (input.action.WasPressedThisFrame())
+            Event("key", _ride.isPaused || !_ride.allowPlayerInput ? key + " ignored" : key);
     }
 
     private void NoteMistakes(string kind, ref int known, int count)

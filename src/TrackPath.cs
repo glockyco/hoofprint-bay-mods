@@ -21,12 +21,14 @@ internal sealed class TrackPath
     /// <summary>A difference below this many seconds is not worth a hint.</summary>
     private const float WorthwhileSeconds = 0.5f;
 
-    private float _length;
+    /// <summary>The metres the horse really covers.</summary>
+    public float Length { get; private set; }
 
-    public List<SidescrollerObstacle> Jumps { get; } = new();
-
-    /// <summary>Where each jump stands on the game's progress bar, in metres from the start of the path.</summary>
-    public List<float> Places { get; } = new();
+    /// <summary>
+    /// The jumps, each with the metres the horse covers up to it and with its place on the game's
+    /// progress bar, both from the start of the path.
+    /// </summary>
+    public List<(SidescrollerObstacle Obstacle, float Place, float OnBar)> Jumps { get; } = new();
 
     /// <summary>
     /// The length on the game's progress bar. The bar counts the longer way of a fork and skips ahead
@@ -36,10 +38,14 @@ internal sealed class TrackPath
 
     public bool HasForks { get; private set; }
 
-    public List<ScaryThing> ScaryThings { get; } = new();
+    public List<(ScaryThing Thing, float Place)> ScaryThings { get; } = new();
+
+    /// <summary>The way this path takes at each fork, by the fork's prefab.</summary>
+    public Dictionary<int, bool> Choices { get; } = new();
 
     /// <summary>The path to ride from a track piece on, with the better choice at each fork.</summary>
-    public static TrackPath Best(SidescrollerGroundElement element, in PathNeeds needs)
+    /// <param name="made">Choices the player has already made, by the fork's prefab.</param>
+    public static TrackPath Best(SidescrollerGroundElement element, in PathNeeds needs, IReadOnlyDictionary<int, bool>? made = null)
     {
         var path = new TrackPath();
         for (; element != null; element = element.nextGroundPrefab)
@@ -47,10 +53,13 @@ internal sealed class TrackPath
             var fork = ForkOn(element);
             if (fork != null)
             {
-                var usual = Through(element, fork.alternateIsDefault, needs);
-                var other = Through(element, !fork.alternateIsDefault, needs);
+                var usual = Through(element, fork.alternateIsDefault, needs, made);
+                var other = Through(element, !fork.alternateIsDefault, needs, made);
                 path.HasForks = true;
-                var best = other.AdvantageOver(usual, needs) == PathAdvantage.None ? usual : other;
+                var takesOther = made != null && made.TryGetValue(element.GetInstanceID(), out var choice)
+                    ? choice != fork.alternateIsDefault
+                    : other.AdvantageOver(usual, needs) != PathAdvantage.None;
+                var best = takesOther ? other : usual;
                 path.Span += Math.Max(usual.Span, other.Span) - best.Span;
                 path.Append(best);
                 break;
@@ -61,11 +70,12 @@ internal sealed class TrackPath
     }
 
     /// <summary>The path to ride when the horse takes one of the two ways of a fork.</summary>
-    public static TrackPath Through(SidescrollerGroundElement forkElement, bool alternate, in PathNeeds needs)
+    public static TrackPath Through(SidescrollerGroundElement forkElement, bool alternate, in PathNeeds needs, IReadOnlyDictionary<int, bool>? made = null)
     {
         var path = new TrackPath();
+        path.Choices[forkElement.GetInstanceID()] = alternate;
         path.Add(forkElement, alternate);
-        path.Append(Best(alternate ? forkElement.alternateNextGroundPrefab : forkElement.nextGroundPrefab, needs));
+        path.Append(Best(alternate ? forkElement.alternateNextGroundPrefab : forkElement.nextGroundPrefab, needs, made));
         return path;
     }
 
@@ -95,9 +105,9 @@ internal sealed class TrackPath
     private int JumpsTooHigh(float strength)
     {
         var count = 0;
-        foreach (var jump in Jumps)
+        foreach (var (jump, _, _) in Jumps)
         {
-            if (!JumpLimits.CanClear(jump, strength))
+            if (!FenceReader.CanClear(jump, strength))
                 count++;
         }
         return count;
@@ -105,38 +115,40 @@ internal sealed class TrackPath
 
     private float Seconds(int trust)
     {
-        var seconds = _length / ValueLibrary.i.gaitSpeeds[(int)Gait.CANTER];
-        foreach (var thing in ScaryThings)
+        var seconds = Length / RideRules.Speed(Pace.Canter);
+        foreach (var (thing, _) in ScaryThings)
             seconds += Fright.Delay(thing, trust);
         return seconds;
     }
 
     private void Add(SidescrollerGroundElement element, bool alternate)
     {
-        _length += element.length;
         foreach (var jump in element.GetComponentsInChildren<SidescrollerObstacle>(true))
         {
             if (!Contains(element, alternate, jump))
                 continue;
-            Jumps.Add(jump);
-            Places.Add(Span + jump.transform.position.x - element.transform.position.x);
+            var place = jump.transform.position.x - element.transform.position.x;
+            Jumps.Add((jump, Length + place, Span + place));
         }
         foreach (var thing in element.GetComponentsInChildren<ScaryThing>(true))
         {
             if (Contains(element, alternate, thing))
-                ScaryThings.Add(thing);
+                ScaryThings.Add((thing, Length + thing.transform.position.x - element.transform.position.x));
         }
         Span += element.length;
+        Length += element.length;
     }
 
     private void Append(TrackPath rest)
     {
-        _length += rest._length;
-        Jumps.AddRange(rest.Jumps);
-        foreach (var place in rest.Places)
-            Places.Add(Span + place);
+        foreach (var (jump, place, onBar) in rest.Jumps)
+            Jumps.Add((jump, Length + place, Span + onBar));
+        foreach (var (thing, place) in rest.ScaryThings)
+            ScaryThings.Add((thing, Length + place));
+        foreach (var (fork, alternate) in rest.Choices)
+            Choices[fork] = alternate;
         Span += rest.Span;
+        Length += rest.Length;
         HasForks |= rest.HasForks;
-        ScaryThings.AddRange(rest.ScaryThings);
     }
 }

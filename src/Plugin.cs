@@ -68,7 +68,7 @@ public sealed class Plugin : BasePlugin
     [HarmonyPatch(typeof(Sidescroller), nameof(Sidescroller.DelayedSlowDown))]
     [HarmonyPostfix]
     private static void OnPaceChangeRequested(Sidescroller __instance) =>
-        RidePrompts.PaceChangeDue = Time.time + RidePrompts.PaceChangeDelay(__instance) + 0.05f;
+        RidePrompts.PaceChangeDue = Time.time + RideRules.ChangeDelay(__instance.horse.Data.trust) + 0.05f;
 
     [HarmonyPatch(typeof(Sidescroller), nameof(Sidescroller.FinishCourse))]
     [HarmonyPrefix]

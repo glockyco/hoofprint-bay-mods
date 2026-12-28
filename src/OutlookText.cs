@@ -15,7 +15,7 @@ internal static class OutlookText
     public static string Line(in Outlook outlook)
     {
         var percent = Mathf.RoundToInt(outlook.FinishChance * 100f);
-        var chance = outlook.IsOutOfReach ? Texts.FinishUnlikely : Texts.FinishChance(percent);
+        var chance = percent < 5 ? Texts.FinishUnlikely : Texts.FinishChance(percent);
         var reason = outlook.Problem switch
         {
             RideProblem.TooWeak => $" ({Texts.TooWeak})",
@@ -23,10 +23,11 @@ internal static class OutlookText
             RideProblem.TooSlow => $" ({Texts.OverTimeLimit})",
             RideProblem.Overworked => $" ({Texts.Overworked})",
             RideProblem.LowConfidence => $" ({Texts.LowConfidence})",
+            RideProblem.Mistakes => $" ({Texts.HardJumps})",
             _ => "",
         };
         var color =
-            outlook.IsOutOfReach || percent < 60 ? Bad
+            percent < 60 ? Bad
             : outlook.Problem == RideProblem.None ? null
             : Warning;
         return Paint(color, chance + reason);
@@ -37,7 +38,7 @@ internal static class OutlookText
     {
         var card = Line(outlook);
         if (outlook.TimeLimit > 0f)
-            card += "\n" + Paint(TimeColor(outlook), Texts.BestTime(Clock(outlook.FastestTime), Clock(outlook.TimeLimit)));
+            card += "\n" + Paint(TimeColor(outlook), Texts.UsualTime(Clock(outlook.Seconds), Clock(outlook.TimeLimit)));
         return card;
     }
 
@@ -52,8 +53,8 @@ internal static class OutlookText
     }
 
     private static string? TimeColor(in Outlook outlook) =>
-        outlook.FastestTime > outlook.TimeLimit ? Bad
-        : outlook.FastestTime > outlook.TimeLimit * TightShare ? Warning
+        outlook.Seconds > outlook.TimeLimit ? Bad
+        : outlook.Seconds > outlook.TimeLimit * TightShare ? Warning
         : null;
 
     /// <summary>Text without a color keeps the one of the game's own text around it.</summary>

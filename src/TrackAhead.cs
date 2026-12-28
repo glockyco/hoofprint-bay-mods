@@ -32,6 +32,7 @@ internal sealed class TrackAhead
     private readonly List<RectTransform> _stripMarks = new();
     private readonly List<PaceKey> _faster = new();
     private readonly List<PaceKey> _slower = new();
+    private PaceKey? _praise;
 
     /// <summary>A copy of the player's key with the name of the pace below it.</summary>
     private sealed record PaceKey(RectTransform Root, RectTransform Box, TextMeshProUGUI Text)
@@ -86,7 +87,8 @@ internal sealed class TrackAhead
 
     /// <param name="jumps">Seconds until each jump key is due.</param>
     /// <param name="paces">Seconds until the key for each change of pace is due, with the name of the new pace.</param>
-    public void ShowStrip(IReadOnlyList<float> jumps, IReadOnlyList<(float Seconds, string Name, bool Faster)> paces)
+    /// <param name="praise">Praise helps right now.</param>
+    public void ShowStrip(IReadOnlyList<float> jumps, IReadOnlyList<(float Seconds, string Name, bool Faster)> paces, bool praise)
     {
         _strip.gameObject.SetActive(true);
         for (var i = 0; i < jumps.Count; i++)
@@ -104,6 +106,14 @@ internal sealed class TrackAhead
         }
         HideFrom(_faster, faster);
         HideFrom(_slower, slower);
+
+        if (praise && _praise == null)
+        {
+            _praise = NewKey(_ride.inputRidingPraise);
+            _praise.Root.anchoredPosition = new Vector2(HorseAt, 0f);
+            SetName(_praise, Lang.gs("ui.riding.tutorial.praise"));
+        }
+        _praise?.Root.gameObject.SetActive(praise);
     }
 
     public void HideStrip() => _strip.gameObject.SetActive(false);

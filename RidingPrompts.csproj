@@ -20,7 +20,7 @@
 
   <ItemGroup>
     <Compile Include="src/**/*.cs" />
-    <EmbeddedResource Include="src/JumpWindows.tsv" LogicalName="JumpWindows.tsv" />
+    <EmbeddedResource Include="src/Planning/Fences.tsv" LogicalName="Fences.tsv" />
   </ItemGroup>
 
   <ItemDefinitionGroup>

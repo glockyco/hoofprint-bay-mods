@@ -4,9 +4,9 @@ using System.Collections.Generic;
 namespace RidingPrompts;
 
 /// <summary>
-/// Where the jumps of the whole ride are, in metres from the start. The game lays out the sections
-/// of a course in the same order in every round, so all jumps are known before the start. Only at a
-/// fork does the player decide, and there the jumps that really stand on the track count.
+/// Where the jumps of the whole ride are on the progress bar, in metres from the start. The game lays
+/// out the sections of a course in the same order in every round, so all jumps are known before the
+/// start. Only at a fork does the player decide, and there the jumps that really stand on the track count.
 /// </summary>
 internal sealed class JumpMap
 {
@@ -16,15 +16,12 @@ internal sealed class JumpMap
     private readonly List<float> _planned = new();
     private readonly bool _hasForks;
 
-    /// <param name="places">The jumps of one round, in metres from its start.</param>
-    public JumpMap(IEnumerable<float> places, float roundLength, int rounds, bool hasForks)
+    /// <param name="places">The jumps of all rounds.</param>
+    public JumpMap(IEnumerable<float> places, bool hasForks)
     {
         _hasForks = hasForks;
         foreach (var place in places)
-        {
-            for (var round = 0; round < rounds; round++)
-                AddOnce(_planned, place + round * roundLength);
-        }
+            AddOnce(_planned, place);
     }
 
     /// <summary>The jumps still ahead, nearest first.</summary>

@@ -19,6 +19,19 @@ internal static class Fright
     /// <summary>The distance from the thing at which the horse panics. Below zero it can pass.</summary>
     public static float PanicDistance(ScaryThing thing, int trust) => (thing.scariness - trust) * 0.1f + thing.thresholdOffset;
 
+    /// <summary>The fastest pace at which the game lets a horse past. A braver horse may go faster.</summary>
+    public static Pace FastestPace(ScaryThing thing, int trust) =>
+        (trust - thing.scariness) switch
+        {
+            <= 0 => Pace.Walk,
+            <= 10 => Pace.Trot,
+            <= 20 => Pace.Canter,
+            _ => Pace.Gallop,
+        };
+
+    /// <summary>The metres before the thing on which it matters to the horse.</summary>
+    public static float Reach(ScaryThing thing, int trust) => NoticeDistance + Math.Max(0f, PanicDistance(thing, trust));
+
     /// <summary>How long it takes to get the horse past the thing, compared with an empty track.</summary>
     public static float Delay(ScaryThing thing, int trust)
     {

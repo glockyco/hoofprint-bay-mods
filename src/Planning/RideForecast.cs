@@ -1,0 +1,86 @@
+using System;
+using System.Collections.Generic;
+
+namespace RidingPrompts;
+
+/// <summary>What can fail a ride or cost penalties, worst first.</summary>
+internal enum RideProblem
+{
+    None,
+    TooWeak,
+    JumpsTooHigh,
+    TooSlow,
+    Overworked,
+    LowConfidence,
+    Mistakes,
+}
+
+/// <summary>What to expect from a ride if the player follows the hints.</summary>
+/// <param name="FinishChance">The share of rides that the game counts as a success.</param>
+/// <param name="Seconds">The usual time of the whole ride.</param>
+/// <param name="JumpsTooHigh">Jumps that the horse cannot clear even with full strength.</param>
+/// <param name="Problem">The main reason why the ride may fail or cost penalties.</param>
+internal readonly record struct Outlook(float FinishChance, float Seconds, float TimeLimit, int JumpsTooHigh, RideProblem Problem);
+
+/// <summary>
+/// Rides the course many times with the same plan that the hints follow, on a horse with the same moods.
+/// So the forecast and the hints cannot disagree.
+/// </summary>
+internal static class RideForecast
+{
+    /// <param name="injuryChance">The chance that an overworked horse gets injured on the way.</param>
+    /// <param name="progress">Where the ride is, or null before the start.</param>
+    public static Outlook Of(Course course, Rider rider, Planner planner, float injuryChance, RideProgress? progress = null)
+    {
+        const int rides = 60;
+        var random = new Random(1);
+        var (succeeded, weak, slow, refused, knocked) = (0, 0, 0, 0, 0);
+        var times = new List<float>();
+        for (var i = 0; i < rides; i++)
+        {
+            var ride = new SimulatedRide(course, rider, random, (state, _) => planner.Advise(state)) { Tick = 0.1f };
+            if (progress is { } begun)
+                ride.Continue(begun);
+            ride.Finish();
+            times.Add(ride.HasArrived ? ride.Seconds : float.PositiveInfinity);
+            if (ride.Succeeded)
+                succeeded++;
+            if (!ride.HasArrived)
+                weak++;
+            if (course.TimeLimit > 0f && ride.Seconds > course.TimeLimit)
+                slow++;
+            if (ride.Refusals >= RideRules.FailingRefusals)
+                refused++;
+            if (ride.Knocks >= RideRules.FailingKnocks)
+                knocked++;
+        }
+        times.Sort();
+
+        var tooHigh = 0;
+        foreach (var jump in course.Jumps)
+        {
+            if (!CanEverClear(jump, rider.MaxStrength))
+                tooHigh++;
+        }
+        var often = rides / 10;
+        var problem =
+            weak > often ? RideProblem.TooWeak
+            : tooHigh > 0 ? RideProblem.JumpsTooHigh
+            : slow > often ? RideProblem.TooSlow
+            : injuryChance > 0f ? RideProblem.Overworked
+            : refused > often || rider.Trust < RideRules.ConfidentTrust && course.Jumps.Count > 0 ? RideProblem.LowConfidence
+            : knocked > often ? RideProblem.Mistakes
+            : RideProblem.None;
+        return new Outlook((float)succeeded / rides * (1f - injuryChance), times[rides / 2], course.TimeLimit, tooHigh, problem);
+    }
+
+    private static bool CanEverClear(in Jump jump, float maxStrength)
+    {
+        for (var pace = Pace.Walk; pace <= Pace.Gallop; pace++)
+        {
+            if (jump.StrengthNeeded(pace) <= maxStrength)
+                return true;
+        }
+        return false;
+    }
+}

@@ -1,0 +1,99 @@
+Beach BankUp 70	-2.17	-2.68	-1.32	-	-	-
+Beach Boat 90	-3.12	-3.62	-1.87	-	-28:23	-
+Beach Bucket 40	-2.02	-2.52	-1.17	-40:8	-29:4	-23:6
+Beach Fence 50	-2.12	-2.62	-1.27	-40:12	-24:7	-23:3
+Beach Fence 50 b	-2.12	-2.62	-1.27	-40:12	-24:7	-23:3
+Beach Fence 50 c	-2.12	-2.62	-1.27	-40:12	-24:7	-23:3
+Beach Fence 70	-2.27	-2.77	-1.42	-	-24:9	-
+Beach Hedge 50	-2.42	-2.92	-1.57	-19:19	-11:11	-15:7
+Beach InvisibleDitch 140	-1.92	-2.42	-1.07	-	-20:3	-
+Beach Liferings Oxer 70	-2.52	-3.42	-1.52	-	-21:5	-
+Beach Net 90	-3.12	-3.62	-1.87	-	-28:23	-
+Beach Sandcastle 50	-2.22	-2.72	-1.37	-	-18:9	-
+Beach Sandcastle 60	-2.57	-3.07	-1.57	-	-26:11	-31:3
+Beach Twigfence 50	-2.42	-2.92	-1.57	-18:18	-10:10	-9:8
+Beach Water 200	-2.02	-2.52	-1.17	-	-	-6:11
+Blocks 25	-2.02	-2.52	-1.17	-23:11	-13:6	-10:0
+Blocks 40	-2.02	-2.52	-1.17	-40:8	-29:4	-23:6
+Blocks 50	-2.37	-2.82	-1.37	-24:16	-14:9	-13:6
+Blocks 70	-2.22	-2.72	-1.37	-	-22:8	-
+Blocks Cross 35	-2.12	-2.62	-1.27	-40:14	-27:8	-22:8
+Blocks Oxer 50	-2.42	-2.92	-1.57	-	-31:9	-34:2
+Cavaletti 25	-1.97	-2.42	-1.17	-25:9	-15:5	-
+Cavaletti Double 60	-2.22	-2.72	-1.37	-38:14	-22:8	-
+CrossCountry 40	-2.42	-2.92	-1.57	-27:24	-16:14	-15:12
+CrossCountry BankDown 70	-1.87	-2.37	-1.02	-	-	-
+CrossCountry BankDown 90	-1.87	-2.37	-1.02	-	-	-
+CrossCountry BankUp 70	-2.32	-2.83	-1.47	-	-	-
+CrossCountry BankUp 90	-2.37	-3.52	-1.52	-	-	-
+CrossCountry BankUp Normandy	-2.32	-2.67	-1.52	-	-	-
+CrossCountry Corner 70	-2.57	-3.02	-1.57	-	-10:9	-
+CrossCountry Ditch 100	-2.32	-2.82	-1.47	-	-10:13	-11:10
+CrossCountry Ditch 140	-1.92	-2.42	-1.07	-	-20:3	-
+CrossCountry Ditch 70	-2.32	-2.82	-1.47	-30:22	-18:13	-16:10
+CrossCountry Oxer 120	-2.37	-2.87	-1.37	-	-28:0	-
+CrossCountry Oxer 60	-2.22	-2.72	-1.37	-	-25:5	-
+CrossCountry Oxer 90	-2.57	-3.07	-1.57	-	-30:7	-
+CrossCountry Trippelbar 60	-1.87	-2.42	-1.07	-	-15:5	-
+CrossCountry Tripplebar 90	-2.42	-2.92	-1.57	-	-24:14	-
+CrossCountry Vertical 100	-2.88	-3.38	-2.03	-	-30:17	-
+CrossCountry Vertical 40	-2.42	-2.92	-1.57	-27:24	-16:14	-15:12
+CrossCountry Vertical 70	-2.52	-3.02	-1.87	-	-14:10	-
+Crosscountry 70	-2.52	-3.02	-1.87	-	-14:10	-
+DIY BarrelWithPole 70	-2.22	-2.72	-1.37	-	-22:8	-
+DIY Barrels 50	-2.42	-2.92	-1.57	-	-31:10	-34:3
+DIY Barrels 65	-2.72	-3.22	-1.87	-	-21:14	-28:5
+DIY Boxes 50	-2.47	-2.97	-1.62	-15:18	-9:10	-13:5
+DIY Brooms 50	-2.12	-2.62	-1.27	-40:12	-24:7	-23:3
+DIY Brooms Cross 35	-2.12	-2.62	-1.27	-40:14	-27:8	-22:8
+DIY Brooms Oxer 60	-2.42	-2.92	-1.57	-	-31:8	-34:1
+DIY Bucket 40	-2.02	-2.52	-1.17	-40:8	-29:4	-23:6
+DIY Spades 50	-2.12	-2.62	-1.27	-40:12	-24:7	-23:3
+DIY Spades 70	-2.27	-2.77	-1.42	-	-24:9	-
+DIY TiresWithPole 25	-2.02	-2.52	-1.17	-23:11	-13:6	-10:0
+DIY TiresWithPole 50	-2.37	-2.82	-1.37	-24:16	-14:9	-13:6
+DIY TiresWithPole 70	-2.22	-2.72	-1.37	-	-22:8	-
+DIY TiresWithPole Oxer 70	-2.77	-3.32	-1.37	-	-18:3	-18:-4
+Fence Cross 35	-2.22	-2.72	-1.37	-38:18	-22:10	-19:10
+Fence Oxer 100	-2.96	-3.46	-1.71	-	-32:11	-
+Fence Oxer 100 Wings	-2.96	-3.46	-1.71	-	-32:11	-
+Fence Oxer 60	-2.42	-2.92	-1.57	-	-31:8	-34:1
+Fence Oxer 70	-2.71	-3.21	-1.71	-	-22:14	-
+Fence Vertical 100	-2.87	-3.37	-1.62	-	-34:14	-
+Fence Vertical 100 Wings	-2.87	-3.37	-1.62	-	-34:14	-
+Fence Vertical 50	-2.22	-2.72	-1.37	-37:16	-22:9	-22:4
+Fence Vertical 50 Wings	-2.22	-2.72	-1.37	-37:16	-22:9	-22:4
+Fence Vertical 60	-2.22	-2.72	-1.37	-37:14	-22:8	-21:3
+Fence Vertical 70	-2.47	-2.97	-1.62	-	-19:14	-
+Fence Vertical 70 Wings	-2.47	-2.97	-1.62	-	-19:14	-
+Fence Vertical 85 Wings	-2.47	-2.97	-1.62	-	-19:14	-
+Fence Wall 100	-2.97	-3.47	-1.77	-	-32:16	-
+Forest Hedge 100	-2.88	-3.38	-2.03	-	-34:17	-
+Forest Hedge 50	-2.42	-2.92	-1.57	-19:19	-11:11	-15:7
+Forest Hedge Drop 50	-2.22	-2.72	-1.37	-	-	-
+Forest Log 30	-2.32	-2.82	-1.47	-31:20	-18:12	-16:11
+Forest Log 40	-2.32	-2.82	-1.47	-29:15	-17:9	-16:9
+Forest Logpile 50	-2.22	-2.72	-1.37	-34:11	-20:6	-20:3
+Forest Logpile 75	-2.82	-3.32	-1.97	-	-27:11	-
+Forest Rocks 100	-2.82	-3.32	-1.97	-	-27:5	-
+Forest Rocks 30	-2.32	-2.82	-1.47	-31:20	-18:12	-16:11
+Forest Rocks 70	-2.22	-2.72	-1.37	-	-22:8	-
+Forest Rocks JumpUp 50	-2.17	-2.68	-1.32	-	-	-
+Forest Rocks JumpUp 80	-2.37	-3.52	-1.52	-	-	-
+Forest Rocks Oxer 70	-2.52	-3.42	-1.52	-	-21:5	-
+Forest Stones 60	-2.22	-2.72	-1.37	-	-20:6	-
+Forest Stones 90	-2.42	-2.92	-1.57	-	-18:7	-
+Forest Tree 50	-2.42	-2.92	-1.57	-19:19	-11:11	-15:7
+Forest Treetrunks 100	-2.72	-3.22	-1.87	-	-13:15	-
+Forest Treetrunks 40	-2.37	-2.92	-1.27	-35:22	-21:13	-17:12
+Forest Treetrunks 50	-2.37	-2.92	-1.27	-35:22	-21:13	-17:12
+Forest Treetrunks 70	-2.22	-2.72	-1.37	-	-22:8	-
+Forest Tutorial 50	-2.27	-2.77	-1.27	-35:18	-21:10	-21:5
+Forest Twigs 50	-2.12	-2.62	-1.27	-34:6	-20:3	-16:3
+Forest Water 200	-2.02	-2.52	-1.17	-	-	-4:11
+Forest Watergulley 200	-2.12	-2.62	-1.27	-	-	-20:9
+Log 30	-2.22	-2.72	-1.37	-35:16	-20:9	-18:9
+Mountain Water 200	-2.02	-2.52	-1.17	-	-	-4:11
+Water 300	-2.57	-2.87	-1.62	-	-	-7:9
+Water 400	-2.67	-2.87	-1.62	-	-	-12:10
+Water DIY 300	-2.67	-2.67	-1.62	-	-	-13:2

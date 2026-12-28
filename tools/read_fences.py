@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Work out when the jump key clears each fence, and write src/JumpWindows.tsv.
+"""Read each fence and work out when the jump key clears it, and write src/Planning/Fences.tsv.
 
-    uv run --with UnityPy python tools/jump_windows.py GAME_FOLDER
+    uv run --with UnityPy python tools/read_fences.py GAME_FOLDER
 
 Two boxes, one for the front and one for the hind legs, decide in the game whether a fence falls. This
 moves both boxes along each jump animation over the shape of each fence, on level ground and on slopes,
@@ -23,7 +23,7 @@ import UnityPy
 SLOPES = (0, -4, 4)
 SPEED = {"TROT": 2.5, "CANTER": 4.25, "GALLOP": 6.5}
 PACES = {3: "TROT", 4: "CANTER", 5: "GALLOP"}
-# The highest and longest jump of a strong horse at each pace, as in src/JumpLimits.cs.
+# The highest and longest jump of a strong horse at each pace, as in RideRules.Reach.
 LIMITS = {"TROT": (120, 4), "CANTER": (150, 8), "GALLOP": (90, 8)}
 # Measured from recorded jumps: the front of the horse and its height above the ground, both from its
 # own position, and the seconds by which the animation lags behind the key.
@@ -31,7 +31,7 @@ HORSE_FRONT = 0.62
 HORSE_HEIGHT = 0.94
 ANIMATION_LAG = 0.04
 BOXES = {zlib.crc32(p.encode()): p for p in ("HLP_Horse", "HLP_Horse/ColliderLegsFront", "HLP_Horse/ColliderLegsBack")}
-TRIGGERS = ("JumpoffWTC", "JumpoffGallop")
+TRIGGERS = ("JumpoffWTC", "JumpoffGallop", "Refusal")
 
 
 def curves(clip):
@@ -220,7 +220,7 @@ def main():
     files = glob.glob(os.path.join(folder, "*.assets")) + glob.glob(os.path.join(folder, "level*"))
     env = UnityPy.load(os.path.join(folder, "globalgamemanagers"), *(f for f in files if not f.endswith(".resS")))
     jumps = read_jumps(env)
-    fences = read_fences(env)
+    fences = {name: fence for name, fence in read_fences(env).items() if len(fence[4]) == len(TRIGGERS)}
     tasks = []
     for name, fence in fences.items():
         # The ground changes its height at a bank, which this calculation does not know.
@@ -228,15 +228,17 @@ def main():
             continue
         height, airtime, paces = fence[:3]
         for pace in (PACES[p] for p in sorted(paces) if p in PACES):
-            if height <= LIMITS[pace][0] and airtime <= LIMITS[pace][1] and len(fence[4]) == len(TRIGGERS):
+            if height <= LIMITS[pace][0] and airtime <= LIMITS[pace][1]:
                 tasks.append((jumps[height, airtime], name, fence, pace))
     with multiprocessing.get_context("fork").Pool() as pool:
-        windows = sorted(filter(None, pool.map(window, tasks)))
-    target = os.path.join(os.path.dirname(__file__), "..", "src", "JumpWindows.tsv")
+        windows = {(name, pace): f"{low}:{high}" for name, pace, low, high in filter(None, pool.map(window, tasks))}
+    target = os.path.join(os.path.dirname(__file__), "..", "src", "Planning", "Fences.tsv")
     with open(target, "w", encoding="utf-8") as file:
-        for row in windows:
-            print(*row, sep="\t", file=file)
-    print(f"{len(windows)} windows for {len({row[0] for row in windows})} of {len(fences)} fences")
+        for name, fence in sorted(fences.items()):
+            # Where the horse has to be, measured from the fence.
+            places = (f"{fence[4][trigger] - HORSE_FRONT:.2f}" for trigger in TRIGGERS)
+            print(name, *places, *(windows.get((name, pace), "-") for pace in PACES.values()), sep="\t", file=file)
+    print(f"{len(fences)} fences, {len(windows)} windows for {len({name for name, _ in windows})} of them")
 
 
 if __name__ == "__main__":

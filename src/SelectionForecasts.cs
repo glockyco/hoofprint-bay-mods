@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using HarmonyLib;
 using TMPro;
 
@@ -40,6 +41,7 @@ internal static class SelectionForecasts
     {
         if (_course is not { } course)
             return;
+        var entries = new List<(TMP_Text Text, ListForecast.Request Request)>();
         var entry = 0;
         foreach (var horse in __instance.horseDatas)
         {
@@ -48,18 +50,31 @@ internal static class SelectionForecasts
                 continue;
             var text = __instance.horseListEntries[entry++].GetComponentInChildren<TMP_Text>();
             if (string.IsNullOrEmpty(__instance.GetReasonForUnavailability?.Invoke(horse)))
-                text.text += "\n" + Line(course, horse);
+                entries.Add((text, ListForecast.Ask(course, horse)));
         }
+        ListForecast.Answer(entries.ConvertAll(entry => entry.Request));
+        foreach (var (text, request) in entries)
+            text.text += "\n" + OutlookText.Line(ListForecast.Of(request));
     }
 
     [HarmonyPatch(typeof(Stable), nameof(Stable.GetCourseDescription))]
     [HarmonyPostfix]
     private static void AfterCourseDescribed(Stable __instance, int courseIndex, ref string __result)
     {
-        if (Plugin.Forecast.Value && string.IsNullOrEmpty(__instance.GetCourseUnavailability(courseIndex)))
-            __result += "\n" + Line(courseIndex, __instance.horseData);
+        if (!Plugin.Forecast.Value || !string.IsNullOrEmpty(__instance.GetCourseUnavailability(courseIndex)))
+            return;
+        // The list asks for one course after the other, so the first question answers all of them.
+        var request = ListForecast.Ask(courseIndex, __instance.horseData);
+        if (!ListForecast.Knows(request))
+        {
+            var requests = new List<ListForecast.Request>();
+            for (var i = 0; i < CourseManager.i.GetCoursesForCurrentlySelectedType().Length; i++)
+            {
+                if (string.IsNullOrEmpty(__instance.GetCourseUnavailability(i)))
+                    requests.Add(ListForecast.Ask(i, __instance.horseData));
+            }
+            ListForecast.Answer(requests);
+        }
+        __result += "\n" + OutlookText.Line(ListForecast.Of(request));
     }
-
-    private static string Line(int courseIndex, HorseData horse) =>
-        OutlookText.Line(new RidePlan(CourseLayout.OfListed(courseIndex, horse), horse).Outlook);
 }

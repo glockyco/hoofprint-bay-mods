@@ -30,15 +30,17 @@ internal sealed class Forecast
         _barWidth = ride.strengthToday.rectTransform.rect.width;
     }
 
-    /// <param name="slowDown">The player has to slow down now, or the horse runs out of strength.</param>
-    public void Update(RidePlan plan, bool slowDown)
+    /// <param name="isSlowingDown">The hint asks for a slower pace.</param>
+    public void Update(Preparation plan, RideWatch watch, bool isSlowingDown)
     {
-        var riding = plan.Elapsed > 0f;
+        var riding = watch.SecondsSinceStart > 0f;
         _pointer.gameObject.SetActive(riding);
         if (riding)
         {
-            _pointer.anchoredPosition = new Vector2(_barWidth * plan.StrengthAtFinish / 100f, 0f);
-            _pointerImage.color = slowDown ? WarningColor : PointerColor;
+            var left = plan.StrengthAtFinish(watch.State);
+            _pointer.anchoredPosition = new Vector2(_barWidth * left / 100f, 0f);
+            // The plan may well ask for a sprint that would not last, so the pointer warns only with the hint.
+            _pointerImage.color = isSlowingDown && left <= 0f ? WarningColor : PointerColor;
         }
         _box.Show(riding ? OutlookText.Status(plan.Outlook) : OutlookText.Card(plan.Outlook), atRightEdge: true);
     }
