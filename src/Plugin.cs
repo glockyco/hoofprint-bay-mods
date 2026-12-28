@@ -96,9 +96,9 @@ public sealed class Plugin : BasePlugin
         var pending = PendingChanges(__instance);
         if (pending == __state)
             return;
-        // Two quick presses are two steps.
+        // Two quick presses are two steps, but there is nothing beyond backing up and a gallop.
         var from = Time.time < RidePrompts.PaceChangeDue ? RidePrompts.PaceAskedFor : (Pace)(int)__instance.currentGait;
-        RidePrompts.PaceAskedFor = from + (pending.Item1 != __state.Item1 ? 1 : -1);
+        RidePrompts.PaceAskedFor = (Pace)Math.Clamp((int)from + (pending.Item1 != __state.Item1 ? 1 : -1), 0, RideRules.Paces - 1);
         RidePrompts.PaceChangeDue = Time.time + RideRules.ChangeDelay(__instance.horse.Data.trust) + 0.05f;
     }
 
