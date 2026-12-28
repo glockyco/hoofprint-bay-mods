@@ -16,7 +16,7 @@ internal sealed class Forecast
     private const float Scale = 0.65f;
 
     private static readonly Color PointerColor = new(1f, 0.85f, 0.35f);
-    private static readonly Color EmptyColor = new(0.9f, 0.2f, 0.2f);
+    private static readonly Color WarningColor = new(0.9f, 0.2f, 0.2f);
 
     private readonly GameObject _root;
     private readonly RectTransform _box;
@@ -49,14 +49,15 @@ internal sealed class Forecast
         _barWidth = ride.strengthToday.rectTransform.rect.width;
     }
 
-    public void Update(RidePlan plan)
+    /// <param name="slowDown">The player has to slow down now, or the horse runs out of strength.</param>
+    public void Update(RidePlan plan, bool slowDown)
     {
         var riding = plan.Elapsed > 0f;
         _pointer.gameObject.SetActive(riding);
         if (riding)
         {
             _pointer.anchoredPosition = new Vector2(_barWidth * plan.StrengthAtFinish / 100f, 0f);
-            _pointerImage.color = plan.StrengthAtFinish <= 0f ? EmptyColor : PointerColor;
+            _pointerImage.color = slowDown ? WarningColor : PointerColor;
         }
         SetText(riding ? OutlookText.Status(plan.Outlook) : OutlookText.Card(plan.Outlook), atRightEdge: true);
     }

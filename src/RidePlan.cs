@@ -40,6 +40,9 @@ internal sealed class RidePlan
     /// <summary>The strength left at the finish if the horse keeps its current pace.</summary>
     public float StrengthAtFinish { get; private set; }
 
+    /// <summary>The horse runs out of strength before the finish unless it slows down.</summary>
+    public bool MustSlowDown { get; private set; }
+
     public float Elapsed { get; private set; }
 
     public float DistanceLeft { get; private set; }
@@ -94,7 +97,13 @@ internal sealed class RidePlan
         DistanceLeft = _course.Length * left;
         JumpsLeft = Mathf.CeilToInt(_course.Jumps * left);
         var state = Predict(ride.currentStrength, (Pace)Math.Max((int)Gait.WALK, (int)ride.currentGait), ride.refusals.Count);
-        Target = ride.selectedCourse.mode == SidescrollerMode.RIDING && _model.Choose(state) is { } pace ? (Gait)pace : Gait.NONE;
+        Pace? wanted = ride.selectedCourse.mode == SidescrollerMode.RIDING ? _model.Choose(state) : null;
+        Target = wanted is { } pace ? (Gait)pace : Gait.NONE;
+        // In a Caprilli test the gates set the pace, so slowing down is no choice there.
+        MustSlowDown =
+            _course.Gates != null
+                ? Outlook.Problem == RideProblem.TooWeak
+                : PaceModel.MustSlowDown(state.Strength, StrengthAtFinish, state.Pace, wanted);
     }
 
     private RideState Predict(float strength, Pace pace, int refusals)

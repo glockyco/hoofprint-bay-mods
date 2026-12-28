@@ -89,4 +89,50 @@ public sealed class PaceModelTests(ITestOutputHelper output)
     [InlineData(90, 4, 2, 4)]
     public void Jump_cost_follows_the_games_formula(int height, int airtime, int extra, int cost) =>
         Assert.Equal(cost, PaceModel.CostOfJump(height, airtime, extra));
+
+    [Theory]
+    [InlineData(40f, 0f, 5, 5, false)] // gallop as planned
+    [InlineData(40f, 0f, 5, -1, false)] // gallop, and the plan leaves the pace open
+    [InlineData(60f, 20f, 5, 4, false)] // faster than planned, but the strength lasts
+    [InlineData(14f, 0f, 5, 4, true)] // faster than planned, and the strength runs out
+    [InlineData(0f, 0f, 2, 2, true)] // nothing left
+    public void Warns_only_when_slowing_down_is_needed(float strength, float atFinish, int current, int wanted, bool expected) =>
+        Assert.Equal(expected, PaceModel.MustSlowDown(strength, atFinish, (Pace)current, wanted < 0 ? null : (Pace)wanted));
+
+    /// <summary>A rider ignores the hints and gallops on until the warning, then follows the plan.</summary>
+    [Theory]
+    [InlineData(false, 12, 35, 5)]
+    [InlineData(true, 12, 35, 5)]
+    [InlineData(false, 0, 60, 10)]
+    public void Warning_comes_early_enough_to_reach_the_finish(bool competition, int jumps, float maxStrength, float endurance)
+    {
+        var goal = competition ? PaceGoal.Fastest : PaceGoal.Free;
+        const float length = 255f;
+        const float step = 0.05f;
+        var model = new PaceModel(goal, Speeds);
+        var (position, strength, warnedAt, jumped) = (0f, maxStrength, 0f, 0);
+        var pace = Pace.Gallop;
+        while (position < length && strength > 0f)
+        {
+            if (jumped < jumps && position >= (jumped + 1) * length / (jumps + 1))
+            {
+                jumped++;
+                strength -= PaceModel.JumpCost;
+            }
+            var state = new RideState(length - position, jumps - jumped, strength, maxStrength, endurance, 0f, pace, 10f);
+            var wanted = model.Choose(state);
+            if (warnedAt == 0f && PaceModel.MustSlowDown(strength, model.StrengthAtFinish(state), pace, wanted))
+            {
+                warnedAt = strength;
+                output.WriteLine($"warned at strength {strength:F1} after {position:F0} m");
+            }
+            if (warnedAt > 0f && wanted is { } target)
+                pace = target;
+            strength = Math.Min(maxStrength, strength + PaceModel.Rate(pace, endurance) * step);
+            position += Speeds[(int)pace] * step;
+        }
+        output.WriteLine($"{goal} {maxStrength}/{endurance} ended after {position:F0} m with strength {strength:F1}");
+        Assert.True(warnedAt >= 11f);
+        Assert.True(position >= length);
+    }
 }

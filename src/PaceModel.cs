@@ -116,11 +116,19 @@ internal sealed class PaceModel
         return Math.Clamp(strength, 0f, state.MaxStrength);
     }
 
+    /// <summary>
+    /// Whether the horse has to slow down to reach the finish. A sprint that the plan itself asks for
+    /// would also use up the strength, but the plan ends it in time.
+    /// </summary>
+    /// <param name="wanted">The pace the plan asks for, or null when any pace is fine.</param>
+    public static bool MustSlowDown(float strength, float strengthAtFinish, Pace current, Pace? wanted) =>
+        strength <= 0f || (strengthAtFinish <= 0f && wanted < current);
+
     /// <summary>The pace to ride now, or null when any pace is fine.</summary>
     public Pace? Choose(in RideState state)
     {
         var (steady, fast, share) = Mix(state);
-        UpdateSpending(state, share);
+        UpdateSpending(state, fast, share);
         var mixed = _spending ? fast : steady;
 
         switch (_goal)
@@ -146,13 +154,15 @@ internal sealed class PaceModel
     /// Alternates between spending and recovering strength. Recovery is lost once the bar is full,
     /// and the last stretch is a sprint when the strength lasts to the finish.
     /// </summary>
-    private void UpdateSpending(in RideState state, float share)
+    private void UpdateSpending(in RideState state, Pace fast, float share)
     {
         var low = Math.Min(state.StrengthToKeep + 2f * JumpCost, state.MaxStrength * (state.StrengthToKeep >= 50f ? 0.9f : 0.6f));
         var high = Math.Min(low + 12f, state.MaxStrength * 0.97f);
         // A sprint that has begun goes on, so that the hint does not flip back and forth.
         _sprinting = share >= 0.95f || (_sprinting && share >= 0.7f && state.Strength > Reserve + 2f * JumpCost);
-        if (_sprinting || state.Strength >= high)
+        // Without a time limit the player chooses the pace, which may be faster than the one that lasts.
+        var lasts = _sprinting && (_goal != PaceGoal.Free || state.Pace <= fast);
+        if (lasts || state.Strength >= high)
             _spending = true;
         else if (state.Strength <= low)
             _spending = false;

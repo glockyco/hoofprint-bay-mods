@@ -137,6 +137,14 @@ public sealed class RidePrompts : MonoBehaviour
             _log?.AddJump(jumped, seconds);
         }
 
+        _log?.Update();
+        var canAct = Plugin.Help.Value != HelpLevel.Off && !_ride.isPaused && !_ride.courseFinished && _ride.allowPlayerInput && !_ride.isJumping && !_ride.isFalling;
+        var obstacle = canAct ? next : null;
+        var progress = 0f;
+        ShowAction(canAct ? ChooseAction(obstacle, out progress) : Action.None, progress);
+        var pace = canAct && Plugin.Help.Value == HelpLevel.Full && Time.time >= PaceChangeDue ? ChoosePace(obstacle) : default;
+        ShowPace(pace);
+
         if (Time.time < _messageUntil)
         {
             _forecast.ShowOnly(Texts.HelpChanged(Plugin.Help.Value));
@@ -147,15 +155,9 @@ public sealed class RidePrompts : MonoBehaviour
         }
         else
         {
-            _forecast.Update(_plan);
+            // The pointer must not warn while a jump needs the pace, so it follows the hint.
+            _forecast.Update(_plan, _plan.MustSlowDown && (pace.Key == PaceKey.Slower || !Plugin.Pace.Value));
         }
-
-        _log?.Update();
-        var canAct = Plugin.Help.Value != HelpLevel.Off && !_ride.isPaused && !_ride.courseFinished && _ride.allowPlayerInput && !_ride.isJumping && !_ride.isFalling;
-        var obstacle = canAct ? next : null;
-        var progress = 0f;
-        ShowAction(canAct ? ChooseAction(obstacle, out progress) : Action.None, progress);
-        ShowPace(canAct && Plugin.Help.Value == HelpLevel.Full && Time.time >= PaceChangeDue ? ChoosePace(obstacle) : default);
     }
 
     [HideFromIl2Cpp]

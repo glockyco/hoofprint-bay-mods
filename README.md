@@ -37,7 +37,7 @@ A card shows the same line, the best time your horse can reach and the time limi
 
 The hints show your own key settings.
 
-The yellow pointer above the strength bar shows how much strength is left at the finish if you keep your pace. It turns red when the horse won't make it. "On track", "tight" and "too slow" compare your ride with the time limit. "Risky" means that the horse may get injured or refuse.
+The yellow pointer above the strength bar shows how much strength is left at the finish if you keep your pace. It turns red when you need to slow down, because the horse would run out of strength. "On track", "tight" and "too slow" compare your ride with the time limit. "Risky" means that the horse may get injured or refuse.
 
 ### After the ride
 
