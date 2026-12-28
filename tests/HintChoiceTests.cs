@@ -12,6 +12,7 @@ public sealed class HintChoiceTests
         ChangeSeconds: float.PositiveInfinity,
         JumpSeconds: float.PositiveInfinity,
         Keep: HintKind.None,
+        KeepSeconds: float.NegativeInfinity,
         IsFlying: false,
         IsOtherPathBetter: false
     );
@@ -39,6 +40,17 @@ public sealed class HintChoiceTests
     [Fact]
     public void AJumpWaitsForAChangeOfPaceThatBelongsBeforeIt() =>
         Assert.Equal(HintKind.None, HintChoice.Choose(Nothing with { ChangeSeconds = 0.7f, JumpSeconds = 1.3f }));
+
+    /// <summary>In two recorded falls the jump hint hid the warning, and the horse galloped at a fence that only a canter clears.</summary>
+    [Fact]
+    public void AHorseThatIsAboutToSpeedUpBeforeAJumpIsHeldFirst()
+    {
+        var restless = Nothing with { Keep = HintKind.KeepWithSlower, KeepSeconds = 0.7f };
+
+        Assert.Equal(HintKind.KeepWithSlower, HintChoice.Choose(restless with { JumpSeconds = 1.1f }));
+        Assert.Equal(HintKind.Jump, HintChoice.Choose(restless with { JumpSeconds = 0.5f }));
+        Assert.Equal(HintKind.Jump, HintChoice.Choose(restless with { JumpSeconds = 1.1f, IsFlying = true }));
+    }
 
     [Fact]
     public void AScaredHorseThatHasToWaitGetsNoOtherHint() =>

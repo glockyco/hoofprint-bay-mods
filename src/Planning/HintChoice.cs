@@ -25,6 +25,7 @@ internal enum HintKind
 /// <param name="ChangeSeconds">Until the next planned change of pace, which may be too far away for a hint, or infinity.</param>
 /// <param name="JumpSeconds">Until the jump key is due, or infinity.</param>
 /// <param name="Keep">The key that keeps the pace, if the horse is about to change it for the worse.</param>
+/// <param name="KeepSeconds">Until the horse does so.</param>
 internal readonly record struct Demands(
     bool IsScared,
     HintKind Scary,
@@ -33,6 +34,7 @@ internal readonly record struct Demands(
     float ChangeSeconds,
     float JumpSeconds,
     HintKind Keep,
+    float KeepSeconds,
     bool IsFlying,
     bool IsOtherPathBetter
 );
@@ -59,6 +61,9 @@ internal static class HintChoice
                 : change.Pace > demands.Current ? HintKind.Faster
                 : HintKind.Slower;
         }
+        // At the wrong pace the jump would fail, however well it is timed.
+        if (demands.Keep != HintKind.None && !demands.IsFlying && demands.KeepSeconds < demands.JumpSeconds)
+            return demands.Keep;
         if (isJumpNear)
             return HintKind.Jump;
         return demands.IsFlying ? HintKind.None : demands.Keep;

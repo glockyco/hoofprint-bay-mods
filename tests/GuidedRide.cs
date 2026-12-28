@@ -67,7 +67,7 @@ internal sealed class GuidedRide
             ? (course.Jumps[next].TakeOffAt(state.Pace) - state.Place) / RideRules.Speed(state.Pace)
             : float.PositiveInfinity;
         var changeSeconds = ahead.Count > 0 ? ahead[0].Seconds : float.PositiveInfinity;
-        _steady.Want(HintChoice.Choose(new Demands(false, HintKind.None, state.Pace, hint, changeSeconds, toJump, HintKind.None, ride.Busy > 0f, false)), time);
+        _steady.Want(HintChoice.Choose(new Demands(false, HintKind.None, state.Pace, hint, changeSeconds, toJump, HintKind.None, 0f, ride.Busy > 0f, false)), time);
         if (_steady.At(time) is not (HintKind.Faster or HintKind.Slower or HintKind.BackUp))
             hint = null;
         if (isFutile)

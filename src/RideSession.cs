@@ -112,6 +112,7 @@ internal sealed class RideSession
             full && ahead.Count > 0 && !WillReachItself(ahead[0].Pace) ? ahead[0].Seconds : float.PositiveInfinity,
             jumpSeconds,
             full && Plugin.PaceWarnings.Value ? KeepPace() : HintKind.None,
+            _ride.timestampNextUnplannedGaitChange - Time.time,
             _watch.Busy > 0f,
             full && Plugin.Paths.Value && AdvantageOfOtherPath() != PathAdvantage.None
         );
