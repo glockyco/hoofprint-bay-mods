@@ -66,6 +66,7 @@ public sealed class RidePrompts : MonoBehaviour
     private TextBox _comingUp = null!;
     private readonly JumpTimings _timings = new();
     private bool _wasJumping;
+    private SidescrollerObstacle? _jumpedOver;
     private float _slowerHintsFrom;
     private float _messageUntil;
     private RideLog? _log;
@@ -141,6 +142,8 @@ public sealed class RidePrompts : MonoBehaviour
         _wasJumping = _ride.isJumping;
         if (jumped != null)
         {
+            _jumpedOver = jumped;
+            next = NextObstacle();
             var seconds = -_timing.DistanceToTakeOff(jumped, _ride.currentGait) / _ride.movementSpeed;
             _timings.Add(seconds, _ride.currentGait);
             _log?.AddJump(jumped, seconds);
@@ -226,8 +229,14 @@ public sealed class RidePrompts : MonoBehaviour
         if (Plugin.Paths.Value && AdvantageOfOtherPath() != PathAdvantage.None)
             return Action.Select;
 
-        // Praise calms a curious horse once per second.
-        if (Plugin.ScaryThings.Value && horse.mood == Mood.CURIOUS && !horse.coroutineRelaxActive)
+        // Praise calms a curious horse once per second. A horse that can walk past does not need it.
+        if (
+            Plugin.ScaryThings.Value
+            && horse.mood == Mood.CURIOUS
+            && !horse.coroutineRelaxActive
+            && horse.currentlyScaryThing != null
+            && (horse.Data.trust < TrustWorthRaising || Fright.PanicDistance(horse.currentlyScaryThing, horse.Data.trust) > 0f)
+        )
             return Action.Praise;
 
         // The game rewards praise within a second of a pace change, at most every three seconds.
@@ -575,6 +584,9 @@ public sealed class RidePrompts : MonoBehaviour
                 continue;
             var position = obstacle.transform.position;
             if (position.x <= _ride.horse.transform.position.x || position.x >= nearest)
+                continue;
+            // Right after the take-off the horse is still in front of the obstacle it is jumping.
+            if (_ride.isJumping && obstacle == _jumpedOver)
                 continue;
             if (!IsOnPath(obstacle))
                 continue;
