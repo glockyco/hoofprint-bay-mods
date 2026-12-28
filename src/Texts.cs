@@ -19,8 +19,6 @@ internal static class Texts
     public static string EasierPath => In("the other path is easier", "der andere Weg ist leichter");
     public static string FasterPath => In("the other path is faster", "der andere Weg ist schneller");
 
-    public static string Next(string steps) => In($"Next: {steps}", $"Gleich: {steps}");
-
     public static string FinishUnlikely => In("Finish unlikely", "Ziel kaum erreichbar");
     public static string TooWeak => In("too little strength", "zu wenig Kraft");
     public static string TooSlow => In("too slow", "zu langsam");

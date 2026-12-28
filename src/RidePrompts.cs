@@ -45,8 +45,8 @@ public sealed class RidePrompts : MonoBehaviour
     /// <summary>Above this confidence praise after a pace change gains too little for another key press.</summary>
     private const int TrustWorthRaising = 50;
 
-    /// <summary>How far ahead the strip looks.</summary>
-    private const float ComingUpDistance = 35f;
+    /// <summary>The usual distance from the take-off to the middle of a jump that the game has not placed yet.</summary>
+    private const float UsualTakeOffDistance = 2f;
 
     /// <summary>Strength the horse uses between resting and the jump, and the longest worthwhile rest in seconds.</summary>
     private const float StrengthForApproach = 3f;
@@ -54,6 +54,9 @@ public sealed class RidePrompts : MonoBehaviour
 
     /// <summary>The fork whose path the player can switch, set when the horse reaches or leaves it.</summary>
     internal static Fork? ReachedFork;
+
+    /// <summary>How the ride ended, or null while it lasts.</summary>
+    internal static string? Ending;
 
     /// <summary>When the pace change the player last asked for takes effect.</summary>
     internal static float PaceChangeDue;
@@ -63,7 +66,11 @@ public sealed class RidePrompts : MonoBehaviour
     private ObstacleTiming? _timing;
     private RidePlan _plan = null!;
     private Forecast _forecast = null!;
-    private TextBox _comingUp = null!;
+    private TrackAhead _trackAhead = null!;
+    private JumpMap _jumpMap = null!;
+    private List<float> _jumpsAhead = new();
+    private float _nextLookAhead;
+    private float _length;
     private readonly JumpTimings _timings = new();
     private bool _wasJumping;
     private SidescrollerObstacle? _jumpedOver;
@@ -95,6 +102,7 @@ public sealed class RidePrompts : MonoBehaviour
     private void Start()
     {
         _ride = GetComponent<Sidescroller>();
+        Ending = null;
         _tutorial = FindAnyObjectByType<SidescrollerTutorial>(FindObjectsInactive.Include);
         // The tutorial shows the same hints itself.
         if (_tutorial == null || _tutorial.gameObject.activeInHierarchy)
@@ -106,14 +114,20 @@ public sealed class RidePrompts : MonoBehaviour
         _timing = new ObstacleTiming(_ride.horse);
         var game = DataManager.i;
         var horse = _ride.horse.Data;
-        _plan = new RidePlan(
-            new CourseLayout(_ride.selectedCourse, game.currentlySelectedCourseType, game.currentlySelectedCourseIndex, horse),
-            horse
+        var layout = new CourseLayout(
+            _ride.selectedCourse,
+            game.currentlySelectedCourseType,
+            game.currentlySelectedCourseIndex,
+            horse,
+            _ride.randomForegroundElementOrder
         );
+        _plan = new RidePlan(layout, horse);
+        _length = layout.Length;
+        _jumpMap = layout.MapJumps(PlacesOfStandingJumps(onSections: false));
         if (Plugin.RideLog.Value)
             _log = new RideLog(_ride, _plan);
         _forecast = new Forecast(_tutorial.hintFaster, _ride);
-        _comingUp = new TextBox(_tutorial.hintFaster, transform, "RidingPrompts ComingUp");
+        _trackAhead = new TrackAhead(_ride, _tutorial.hintFaster);
         var action = new Vector3(-2.2f, -3.25f, -20f);
         var pace = new Vector3(-1.8f, 0.8f, -20f);
         _faster = new Hint(_tutorial.hintFaster, transform, _ride.inputRidingFaster, "ui.riding.tutorial.speedUp", pace);
@@ -131,6 +145,8 @@ public sealed class RidePrompts : MonoBehaviour
 
         if (!_ride.courseFinished)
             _plan.Update(_ride);
+        if (_log != null)
+            LogKeys(_log);
         if (Keyboard.current?[Plugin.HelpKey.Value].wasPressedThisFrame == true)
             ChangeHelp();
 
@@ -150,6 +166,8 @@ public sealed class RidePrompts : MonoBehaviour
         }
 
         _log?.Update();
+        if (Ending != null)
+            _log?.Close(Ending);
         var canAct = Plugin.Help.Value != HelpLevel.Off && !_ride.isPaused && !_ride.courseFinished && _ride.allowPlayerInput && !_ride.isJumping && !_ride.isFalling;
         var obstacle = canAct ? next : null;
         var progress = 0f;
@@ -165,8 +183,7 @@ public sealed class RidePrompts : MonoBehaviour
         ShowPace(pace);
 
         // The tip after the ride and the message about the help level use the same corner.
-        var showComingUp = Plugin.ComingUp.Value && Plugin.Help.Value == HelpLevel.Full && !_ride.courseFinished && Time.time >= _messageUntil;
-        _comingUp.Show(showComingUp ? DescribeComingUp() : "", atRightEdge: false);
+        ShowTrackAhead();
 
         if (Time.time < _messageUntil)
         {
@@ -183,6 +200,26 @@ public sealed class RidePrompts : MonoBehaviour
         }
     }
 
+    /// <summary>The player went away before the ride ended.</summary>
+    private void OnDestroy() => _log?.Close("left");
+
+    [HideFromIl2Cpp]
+    private void LogKeys(RideLog log)
+    {
+        LogKey(log, _ride.inputRidingFaster, "Faster");
+        LogKey(log, _ride.inputRidingSlower, "Slower");
+        LogKey(log, _ride.inputRidingJump, "Jump");
+        LogKey(log, _ride.inputRidingSelect, "Select");
+        LogKey(log, _ride.inputRidingPraise, "Praise");
+    }
+
+    [HideFromIl2Cpp]
+    private void LogKey(RideLog log, InputActionReference input, string key)
+    {
+        if (input.action.WasPressedThisFrame())
+            log.Event("key", _ride.isPaused || !_ride.allowPlayerInput ? key + " ignored" : key);
+    }
+
     [HideFromIl2Cpp]
     private void ChangeHelp()
     {
@@ -193,6 +230,7 @@ public sealed class RidePrompts : MonoBehaviour
             _ => HelpLevel.Full,
         };
         _messageUntil = Time.time + 2f;
+        _log?.Event("help", Plugin.Help.Value.ToString());
     }
 
     private enum Action
@@ -265,30 +303,97 @@ public sealed class RidePrompts : MonoBehaviour
         return seconds < JumpLeadSeconds;
     }
 
+    /// <summary>
+    /// Shows the jumps still ahead on the game's track bar, and on the strip when the next ones and
+    /// their paces are due.
+    /// </summary>
     [HideFromIl2Cpp]
-    private string DescribeComingUp()
+    private void ShowTrackAhead()
     {
-        var jumps = new List<JumpAhead>();
-        var gait = _ride.currentGait >= Gait.WALK ? _ride.currentGait : Gait.TROT;
-        var wanted = gait;
-        for (var obstacle = NextObstacle(); obstacle != null; obstacle = FollowingWithin(ComingUpDistance, obstacle))
+        if (!Plugin.ComingUp.Value || Plugin.Help.Value == HelpLevel.Off || _ride.courseFinished)
         {
-            var distance = _timing!.DistanceToTakeOff(obstacle, gait);
-            if (distance > ComingUpDistance)
-                break;
-            var suited = _ride.selectedCourse.isEquitation ? Gait.NONE : NearestSuitedGait(obstacle, FollowingWithin(NoTimeForPaceChange, obstacle), wanted);
-            jumps.Add(new JumpAhead(distance, suited == Gait.NONE ? null : (Pace)(int)suited));
-            if (suited != Gait.NONE)
-                wanted = suited;
+            _trackAhead.Hide();
+            return;
         }
 
-        var parts = new List<string>();
-        foreach (var step in ComingUp.Steps(jumps, (Pace)(int)gait))
+        var travelled = _ride.normalizedProgress * _length;
+        if (Time.time >= _nextLookAhead)
         {
-            var jump = Lang.gs("ui.riding.tutorial.jump");
-            parts.Add(step.Pace is { } pace ? Lang.ge((Gait)(int)pace) : step.Jumps > 1 ? $"{jump} x{step.Jumps}" : jump);
+            _nextLookAhead = Time.time + 0.25f;
+            _jumpsAhead = _jumpMap.Ahead(travelled, PlacesOfStandingJumps(onSections: true), EndOfTrack());
+            _trackAhead.ShowJumps(_jumpsAhead, _length);
         }
-        return parts.Count == 0 ? "" : Texts.Next(string.Join(", ", parts));
+        if (Time.time < _messageUntil)
+        {
+            _trackAhead.HideStrip();
+            return;
+        }
+
+        var gait = _ride.currentGait >= Gait.WALK ? _ride.currentGait : Gait.TROT;
+        var speed = _ride.movementSpeed > 0f ? _ride.movementSpeed : ValueLibrary.i.gaitSpeeds[(int)gait];
+        var cue = JumpWindow.For(gait).Cue;
+        var jumps = new List<float>();
+        var paces = new List<(float, string)>();
+        var wanted = gait;
+        var farthest = travelled;
+        for (var obstacle = NextObstacle(); obstacle != null; obstacle = FollowingWithin(TrackAhead.Seconds * speed, obstacle))
+        {
+            var distance = _timing!.DistanceToTakeOff(obstacle, gait);
+            farthest = PlaceOf(obstacle);
+            var seconds = distance / speed + cue;
+            if (seconds > TrackAhead.Seconds)
+                break;
+            jumps.Add(seconds);
+            if (Plugin.Help.Value != HelpLevel.Full || !Plugin.Pace.Value || _ride.selectedCourse.isEquitation)
+                continue;
+            var suited = NearestSuitedGait(obstacle, FollowingWithin(NoTimeForPaceChange, obstacle), wanted);
+            if (suited == Gait.NONE || suited == wanted)
+                continue;
+            paces.Add(((distance - PaceLead(suited)) / speed, Lang.ge(suited)));
+            wanted = suited;
+        }
+        // The game builds the track a little ahead of the horse. Jumps beyond that come from the map.
+        foreach (var place in _jumpsAhead)
+        {
+            var seconds = (place - travelled - UsualTakeOffDistance) / speed + cue;
+            if (place > farthest + 1f && seconds < TrackAhead.Seconds)
+                jumps.Add(seconds);
+        }
+        _trackAhead.ShowStrip(jumps, paces);
+    }
+
+    /// <summary>Metres from the start of the ride.</summary>
+    [HideFromIl2Cpp]
+    private float PlaceOf(Component thing) => _ride.normalizedProgress * _length + thing.transform.position.x - _ride.horse.transform.position.x;
+
+    /// <param name="onSections">
+    /// Only the jumps that belong to a section of the track and stand on the player's path, or only
+    /// the ones the game places on their own.
+    /// </param>
+    [HideFromIl2Cpp]
+    private List<float> PlacesOfStandingJumps(bool onSections)
+    {
+        var places = new List<float>();
+        foreach (var obstacle in _ride.currentCourseObstacles)
+        {
+            if (obstacle == null)
+                continue;
+            var section = obstacle.GetComponentInParent<SidescrollerGroundElement>();
+            if (section != null == onSections && (section == null || TrackPath.Contains(section, alternate: false, obstacle)))
+                places.Add(PlaceOf(obstacle));
+        }
+        return places;
+    }
+
+    [HideFromIl2Cpp]
+    private float EndOfTrack()
+    {
+        var section = _ride.currentForegroundElement;
+        if (section == null)
+            return 0f;
+        while (section.nextGroundInstance != null)
+            section = section.nextGroundInstance;
+        return PlaceOf(section) + section.length;
     }
 
     [HideFromIl2Cpp]
@@ -636,6 +741,7 @@ public sealed class RidePrompts : MonoBehaviour
             _jump.Hide();
         Toggle(_select, action == Action.Select, Reason(_pathAdvantage == PathAdvantage.Faster ? Texts.FasterPath : Texts.EasierPath));
         Toggle(_praise, action == Action.Praise);
+        _log?.Shown("action", action == Action.None ? "none" : action == Action.Jump && progress >= 1f ? "Jump now" : action.ToString());
     }
 
     [HideFromIl2Cpp]
@@ -647,6 +753,7 @@ public sealed class RidePrompts : MonoBehaviour
         Toggle(_faster, pace.Key == PaceKey.Faster, detail);
         Toggle(_slower, pace.Key == PaceKey.Slower, detail);
         Toggle(_backUp, pace.Key == PaceKey.BackUp, detail);
+        _log?.Shown("pace", pace.Key == PaceKey.None ? "none" : $"{pace.Key} {pace.Target} {pace.Reason}");
     }
 
     [HideFromIl2Cpp]

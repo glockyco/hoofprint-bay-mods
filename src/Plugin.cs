@@ -45,10 +45,10 @@ public sealed class Plugin : BasePlugin
         Lessons = Config.Bind(section, "Lessons", true, "Highlight the button that corrects the student in riding lessons.");
         Forecast = Config.Bind("Display", "Forecast", true, "Show the chance to finish in the horse and course lists, before the start and during the ride.");
 
-        ComingUp = Config.Bind("Display", "ComingUp", true, "Show the next jumps and paces before their hints appear.");
+        ComingUp = Config.Bind("Display", "ComingUp", true, "Show all jumps on the track bar, and the next five seconds on a strip below it.");
         Help = Config.Bind("Display", "Help", HelpLevel.Full, "How much help to show: Full, JumpsOnly or Off.");
         HelpKey = Config.Bind("Display", "HelpKey", Key.F8, "The key that switches between the help levels during a ride.");
-        RideLog = Config.Bind("Debug", "RideLog", false, "Save each ride with the predicted strength and time to BepInEx/RidingPrompts.");
+        RideLog = Config.Bind("Debug", "RideLog", false, "Save the hints, key presses and mistakes of each ride to BepInEx/RidingPrompts.");
 
         ClassInjector.RegisterTypeInIl2Cpp<RidePrompts>();
         ClassInjector.RegisterTypeInIl2Cpp<LessonPrompts>();
@@ -69,6 +69,11 @@ public sealed class Plugin : BasePlugin
     [HarmonyPostfix]
     private static void OnPaceChangeRequested(Sidescroller __instance) =>
         RidePrompts.PaceChangeDue = Time.time + RidePrompts.PaceChangeDelay(__instance) + 0.05f;
+
+    [HarmonyPatch(typeof(Sidescroller), nameof(Sidescroller.FinishCourse))]
+    [HarmonyPrefix]
+    private static void OnRideEnded(bool crossedFinishLine, string failureReason) =>
+        RidePrompts.Ending = !string.IsNullOrEmpty(failureReason) ? failureReason : crossedFinishLine ? "finished" : "failed";
 
     [HarmonyPatch(typeof(RidingLesson), nameof(RidingLesson.Start))]
     [HarmonyPostfix]

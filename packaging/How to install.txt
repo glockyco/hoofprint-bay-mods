@@ -1,0 +1,46 @@
+Riding Prompts for Horses of Hoofprint Bay: test version
+
+The mod shows which key to press while you ride, and when. You still press every key yourself.
+
+
+INSTALL
+
+1. Close the game.
+2. In Steam, right-click Horses of Hoofprint Bay and choose Manage > Browse local files. A folder opens that contains "Horses of Hoofprint Bay.exe".
+3. Unpack everything from this zip into that folder. The file winhttp.dll and the folders BepInEx and dotnet must end up right next to "Horses of Hoofprint Bay.exe".
+4. Start the game through Steam. The first start can take a few minutes, and the window may stay black for a while. Later starts are quick.
+
+On a Mac with CrossOver, do this once before step 4: select the bottle that has Steam, open Wine Configuration > Libraries, add "winhttp" and click OK.
+
+On a Steam Deck or Linux, do this once before step 4: in Steam, right-click the game, choose Properties and enter this under Launch Options:
+WINEDLLOVERRIDES="winhttp=n,b" %command%
+
+
+CHECK THAT IT WORKS
+
+When you pick a horse for a training or a trail ride, each horse shows its "Finish chance".
+
+In a new game, the first ride to your new home shows the game's own key hints. The mod's hints start with the ride after it.
+
+If nothing appears, check that winhttp.dll is right next to "Horses of Hoofprint Bay.exe" and not inside another folder.
+
+
+PLAY
+
+Ride as you like and follow the hints as far as they help you. F8 switches between full help, jumps only and no help. On some laptops you have to hold Fn as well.
+
+
+SEND US YOUR RIDES
+
+The mod saves each ride on your computer: the hints it showed, the riding keys you pressed and when, your jumps and mistakes, and your horse's strength and confidence. It saves no other keys and sends nothing by itself.
+
+After playing, close the game and open the folder BepInEx in the game's folder. Send us these two:
+- the folder RidingPrompts
+- the file LogOutput.log, which shows whether the mod had an error
+
+You can delete both at any time.
+
+
+REMOVE
+
+Close the game and delete these from the game's folder: BepInEx, dotnet, winhttp.dll, doorstop_config.ini, .doorstop_version, changelog.txt and "How to install.txt". Your saved games stay as they are.

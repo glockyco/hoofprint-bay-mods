@@ -11,6 +11,7 @@
     <RootNamespace>RidingPrompts</RootNamespace>
     <Version>0.1.0</Version>
     <DebugType>embedded</DebugType>
+    <PathMap>$(MSBuildProjectDirectory)=.</PathMap>
     <CheckEolTargetFramework>false</CheckEolTargetFramework>
     <GamePath Condition="'$(GamePath)' == ''">$(HOME)/Library/Application Support/CrossOver/Bottles/Steam/drive_c/Program Files (x86)/Steam/steamapps/common/HorsesOfHoofprintBay</GamePath>
     <CorePath>$(GamePath)/BepInEx/core</CorePath>

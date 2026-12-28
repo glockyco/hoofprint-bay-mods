@@ -11,10 +11,13 @@ internal sealed class CourseLayout
 {
     private readonly CourseManager.Course _course;
     private readonly List<SidescrollerObstacle> _jumps = new();
+    private readonly List<float> _places = new();
     private readonly List<ScaryThing> _scaryThings = new();
+    private float _span;
 
     /// <param name="horse">The horse to choose the better path for at each fork.</param>
-    public CourseLayout(CourseManager.Course course, CourseType type, int courseIndex, HorseData horse)
+    /// <param name="order">The order of the course's random sections, once the ride has rolled it.</param>
+    public CourseLayout(CourseManager.Course course, CourseType type, int courseIndex, HorseData horse, RandomizedOrderCourseData? order = null)
     {
         _course = course;
         IsCompetition = type == CourseType.COMPETITION;
@@ -25,14 +28,17 @@ internal sealed class CourseLayout
         Length = arena.GetMinAndMaxLength().y * course.numRounds;
 
         foreach (var obstacle in course.obstacles)
+        {
             Add(obstacle, stage);
+            _places.Add(obstacle.distanceFromStart);
+        }
         AddProceduralJumps(courseIndex, stage);
         foreach (var thing in course.scaryThings)
             _scaryThings.Add(thing.prefab);
         var needs = new PathNeeds(horse.GetStrength(true), horse.trust, TimeLimit > 0f);
         AddPath(TrackPath.Best(arena.startElement, needs));
-        foreach (var element in arena.randomOrderElements)
-            AddPath(TrackPath.Best(element, needs));
+        for (var i = 0; i < arena.randomOrderElements.Length; i++)
+            AddPath(TrackPath.Best(arena.randomOrderElements[order?.order is { } rolled && i < rolled.Length ? rolled[i] : i], needs));
         if (course.isEquitation)
             Gates = CreateGatePlan();
     }
@@ -54,6 +60,17 @@ internal sealed class CourseLayout
     public IReadOnlyList<SidescrollerObstacle> JumpsPerRound => _jumps;
 
     public int Jumps => _jumps.Count * Rounds;
+
+    /// <summary>Where the jumps of the ride are.</summary>
+    /// <param name="placedAtStart">Jumps of a rolled course, which the game places on the first round before the start.</param>
+    public JumpMap MapJumps(IEnumerable<float> placedAtStart)
+    {
+        var places = new List<float>(_places);
+        places.AddRange(placedAtStart);
+        return new JumpMap(places, Length / Rounds, Rounds, HasForks);
+    }
+
+    public bool HasForks { get; private set; }
 
     /// <summary>What may frighten the horse in one round.</summary>
     public IReadOnlyList<ScaryThing> ScaryThingsPerRound => _scaryThings;
@@ -104,6 +121,10 @@ internal sealed class CourseLayout
     private void AddPath(TrackPath path)
     {
         _jumps.AddRange(path.Jumps);
+        foreach (var place in path.Places)
+            _places.Add(_span + place);
+        _span += path.Span;
+        HasForks |= path.HasForks;
         _scaryThings.AddRange(path.ScaryThings);
     }
 

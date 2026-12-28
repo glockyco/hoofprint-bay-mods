@@ -6,10 +6,14 @@ The mod only shows hints. You still press every key yourself.
 
 ## Install
 
-1. Install [BepInEx for Horses of Hoofprint Bay](https://www.nexusmods.com/horsesofhoofprintbay/mods/24) and start the game once.
-2. Close the game and copy `RidingPrompts.dll` into `BepInEx/plugins/RidingPrompts` in the game's folder.
+1. Install [BepInEx for Horses of Hoofprint Bay](https://www.nexusmods.com/horsesofhoofprintbay/mods/24) and start the game once. The first start can take a few minutes.
+2. Close the game. In Steam, right-click the game and choose **Manage > Browse local files**.
+3. In that folder, create `BepInEx/plugins/RidingPrompts` and copy `RidingPrompts.dll` into it.
+4. Start the game. The mod works when each horse shows its "Finish chance" in the list for a training or trail ride.
 
-To remove the mod, delete that folder. Your saves stay as they are.
+On a Steam Deck or Linux, BepInEx needs `WINEDLLOVERRIDES="winhttp=n,b" %command%` in the game's launch options. In CrossOver, add `winhttp` under **Wine Configuration > Libraries** in the bottle that has Steam.
+
+To update the mod, replace `RidingPrompts.dll`. To remove it, delete the folder `BepInEx/plugins/RidingPrompts`. Your saves stay as they are.
 
 ## Use
 
@@ -35,7 +39,7 @@ A card shows the same line, the best time your horse can reach and the time limi
 | Praise | Praise the horse to calm it or to raise its confidence. |
 | Select | Switch to the other path at a fork. It appears only when that path is easier or faster for your horse. |
 
-The strip at the top left shows what comes next, such as "Next: Canter, Jump x3". "x3" means three jumps in a row.
+Orange marks on the track bar at the top show every jump that is still ahead. The strip below it shows the next five seconds: each mark moves towards the horse and reaches it when you have to press the jump key. A pace below the strip, such as "Canter", tells you which pace comes next and when.
 
 The hints show your own key settings.
 
@@ -65,4 +69,14 @@ dotnet build RidingPrompts.csproj -t:Deploy   # build and copy into the game
 dotnet test tests                             # simulate rides with the pace planner
 ```
 
-Set `RideLog = true` in the settings to save every ride to `BepInEx/RidingPrompts` with the strength and time the planner expected. Compare them after a game update, because the rules in `src/PaceModel.cs`, `src/JumpLimits.cs` and `src/Fright.cs` are copied from the game's code.
+### Learn from rides
+
+With `RideLog = true` in the settings, the mod saves each ride to `BepInEx/RidingPrompts`: the hints, the riding keys and when they were pressed, the jumps, the mistakes, and the strength and time the planner expected. Sum the files up with:
+
+```sh
+python3 tools/ride_report.py FOLDER
+```
+
+After a game update, look for a large strength model error there, because the rules in `src/PaceModel.cs`, `src/JumpLimits.cs` and `src/Fright.cs` are copied from the game's code.
+
+To let someone else test the mod, `tools/test_package.sh BEPINEX_ZIP` packs a zip with BepInEx, the mod, the ride log switched on and the instructions from `packaging/`.

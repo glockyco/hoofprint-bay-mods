@@ -14,7 +14,10 @@
     {
       devShells = forAllSystems (system: {
         default = nixpkgs.legacyPackages.${system}.mkShellNoCC {
-          packages = [ nixpkgs.legacyPackages.${system}.dotnetCorePackages.sdk_10_0-bin ];
+          packages = [
+            nixpkgs.legacyPackages.${system}.dotnetCorePackages.sdk_10_0-bin
+            nixpkgs.legacyPackages.${system}.python3
+          ];
         };
       });
     };

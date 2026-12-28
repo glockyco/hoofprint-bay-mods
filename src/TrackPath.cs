@@ -25,6 +25,17 @@ internal sealed class TrackPath
 
     public List<SidescrollerObstacle> Jumps { get; } = new();
 
+    /// <summary>Where each jump stands on the game's progress bar, in metres from the start of the path.</summary>
+    public List<float> Places { get; } = new();
+
+    /// <summary>
+    /// The length on the game's progress bar. The bar counts the longer way of a fork and skips ahead
+    /// when the horse takes the shorter one.
+    /// </summary>
+    public float Span { get; private set; }
+
+    public bool HasForks { get; private set; }
+
     public List<ScaryThing> ScaryThings { get; } = new();
 
     /// <summary>The path to ride from a track piece on, with the better choice at each fork.</summary>
@@ -38,7 +49,10 @@ internal sealed class TrackPath
             {
                 var usual = Through(element, fork.alternateIsDefault, needs);
                 var other = Through(element, !fork.alternateIsDefault, needs);
-                path.Append(other.AdvantageOver(usual, needs) == PathAdvantage.None ? usual : other);
+                path.HasForks = true;
+                var best = other.AdvantageOver(usual, needs) == PathAdvantage.None ? usual : other;
+                path.Span += Math.Max(usual.Span, other.Span) - best.Span;
+                path.Append(best);
                 break;
             }
             path.Add(element, alternate: false);
@@ -102,20 +116,27 @@ internal sealed class TrackPath
         _length += element.length;
         foreach (var jump in element.GetComponentsInChildren<SidescrollerObstacle>(true))
         {
-            if (Contains(element, alternate, jump))
-                Jumps.Add(jump);
+            if (!Contains(element, alternate, jump))
+                continue;
+            Jumps.Add(jump);
+            Places.Add(Span + jump.transform.position.x - element.transform.position.x);
         }
         foreach (var thing in element.GetComponentsInChildren<ScaryThing>(true))
         {
             if (Contains(element, alternate, thing))
                 ScaryThings.Add(thing);
         }
+        Span += element.length;
     }
 
     private void Append(TrackPath rest)
     {
         _length += rest._length;
         Jumps.AddRange(rest.Jumps);
+        foreach (var place in rest.Places)
+            Places.Add(Span + place);
+        Span += rest.Span;
+        HasForks |= rest.HasForks;
         ScaryThings.AddRange(rest.ScaryThings);
     }
 }
