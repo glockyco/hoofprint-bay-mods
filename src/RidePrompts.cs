@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Il2CppInterop.Runtime.Attributes;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -39,7 +40,13 @@ public sealed class RidePrompts : MonoBehaviour
     private const float ClearanceSeconds = 0.6f;
 
     /// <summary>A faster pace is worth a hint only when the horse can keep it this long before the next jump.</summary>
-    private const float WorthwhileStretchSeconds = 2.5f;
+    private const float WorthwhileStretchSeconds = 4f;
+
+    /// <summary>Above this confidence praise after a pace change gains too little for another key press.</summary>
+    private const int TrustWorthRaising = 50;
+
+    /// <summary>How far ahead the strip looks.</summary>
+    private const float ComingUpDistance = 35f;
 
     /// <summary>Strength the horse uses between resting and the jump, and the longest worthwhile rest in seconds.</summary>
     private const float StrengthForApproach = 3f;
@@ -56,6 +63,7 @@ public sealed class RidePrompts : MonoBehaviour
     private ObstacleTiming? _timing;
     private RidePlan _plan = null!;
     private Forecast _forecast = null!;
+    private TextBox _comingUp = null!;
     private readonly JumpTimings _timings = new();
     private bool _wasJumping;
     private float _slowerHintsFrom;
@@ -104,6 +112,7 @@ public sealed class RidePrompts : MonoBehaviour
         if (Plugin.RideLog.Value)
             _log = new RideLog(_ride, _plan);
         _forecast = new Forecast(_tutorial.hintFaster, _ride);
+        _comingUp = new TextBox(_tutorial.hintFaster, transform, "RidingPrompts ComingUp");
         var action = new Vector3(-2.2f, -3.25f, -20f);
         var pace = new Vector3(-1.8f, 0.8f, -20f);
         _faster = new Hint(_tutorial.hintFaster, transform, _ride.inputRidingFaster, "ui.riding.tutorial.speedUp", pace);
@@ -141,9 +150,20 @@ public sealed class RidePrompts : MonoBehaviour
         var canAct = Plugin.Help.Value != HelpLevel.Off && !_ride.isPaused && !_ride.courseFinished && _ride.allowPlayerInput && !_ride.isJumping && !_ride.isFalling;
         var obstacle = canAct ? next : null;
         var progress = 0f;
-        ShowAction(canAct ? ChooseAction(obstacle, out progress) : Action.None, progress);
+        // In a combination the next jump comes right after the landing, so its hint starts in the air.
+        var inTheAir = _ride.isJumping && !_ride.isFalling && !_ride.isPaused && !_ride.courseFinished && Plugin.Help.Value != HelpLevel.Off;
+        ShowAction(
+            canAct ? ChooseAction(obstacle, out progress)
+                : inTheAir && IsJumpNear(next, out progress) ? Action.Jump
+                : Action.None,
+            progress
+        );
         var pace = canAct && Plugin.Help.Value == HelpLevel.Full && Time.time >= PaceChangeDue ? ChoosePace(obstacle) : default;
         ShowPace(pace);
+
+        // The tip after the ride and the message about the help level use the same corner.
+        var showComingUp = Plugin.ComingUp.Value && Plugin.Help.Value == HelpLevel.Full && !_ride.courseFinished && Time.time >= _messageUntil;
+        _comingUp.Show(showComingUp ? DescribeComingUp() : "", atRightEdge: false);
 
         if (Time.time < _messageUntil)
         {
@@ -194,15 +214,10 @@ public sealed class RidePrompts : MonoBehaviour
         progress = 1f;
         var horse = _ride.horse;
 
-        if (Plugin.Jumps.Value && obstacle != null && _ride.currentGait >= Gait.WALK && !DataManager.i.settings.autoJump)
+        if (IsJumpNear(obstacle, out var jumpProgress))
         {
-            var seconds = _timing!.DistanceToTakeOff(obstacle, _ride.currentGait) / _ride.movementSpeed;
-            if (seconds < JumpLeadSeconds)
-            {
-                var cue = -JumpWindow.For(_ride.currentGait).Cue;
-                progress = 1f - Mathf.Max(0f, seconds - cue) / (JumpLeadSeconds - cue);
-                return Action.Jump;
-            }
+            progress = jumpProgress;
+            return Action.Jump;
         }
 
         if (Plugin.Help.Value != HelpLevel.Full)
@@ -219,12 +234,52 @@ public sealed class RidePrompts : MonoBehaviour
         if (
             Plugin.Praise.Value
             && horse.mood == Mood.NORMAL
+            && horse.Data.trust < TrustWorthRaising
             && Time.time < _ride.timestampLastCorrectGaitChange + 1f
             && Time.time > _ride.timestampLastPraise + 3f
         )
             return Action.Praise;
 
         return Action.None;
+    }
+
+    /// <summary>Whether it is time for the jump hint, and how full its bar is.</summary>
+    [HideFromIl2Cpp]
+    private bool IsJumpNear(SidescrollerObstacle? obstacle, out float progress)
+    {
+        progress = 0f;
+        if (!Plugin.Jumps.Value || obstacle == null || _ride.currentGait < Gait.WALK || DataManager.i.settings.autoJump)
+            return false;
+        var seconds = _timing!.DistanceToTakeOff(obstacle, _ride.currentGait) / _ride.movementSpeed;
+        var cue = -JumpWindow.For(_ride.currentGait).Cue;
+        progress = 1f - Mathf.Max(0f, seconds - cue) / (JumpLeadSeconds - cue);
+        return seconds < JumpLeadSeconds;
+    }
+
+    [HideFromIl2Cpp]
+    private string DescribeComingUp()
+    {
+        var jumps = new List<JumpAhead>();
+        var gait = _ride.currentGait >= Gait.WALK ? _ride.currentGait : Gait.TROT;
+        var wanted = gait;
+        for (var obstacle = NextObstacle(); obstacle != null; obstacle = FollowingWithin(ComingUpDistance, obstacle))
+        {
+            var distance = _timing!.DistanceToTakeOff(obstacle, gait);
+            if (distance > ComingUpDistance)
+                break;
+            var suited = _ride.selectedCourse.isEquitation ? Gait.NONE : NearestSuitedGait(obstacle, FollowingWithin(NoTimeForPaceChange, obstacle), wanted);
+            jumps.Add(new JumpAhead(distance, suited == Gait.NONE ? null : (Pace)(int)suited));
+            if (suited != Gait.NONE)
+                wanted = suited;
+        }
+
+        var parts = new List<string>();
+        foreach (var step in ComingUp.Steps(jumps, (Pace)(int)gait))
+        {
+            var jump = Lang.gs("ui.riding.tutorial.jump");
+            parts.Add(step.Pace is { } pace ? Lang.ge((Gait)(int)pace) : step.Jumps > 1 ? $"{jump} x{step.Jumps}" : jump);
+        }
+        return parts.Count == 0 ? "" : Texts.Next(string.Join(", ", parts));
     }
 
     [HideFromIl2Cpp]

@@ -35,6 +35,8 @@ A card shows the same line, the best time your horse can reach and the time limi
 | Praise | Praise the horse to calm it or to raise its confidence. |
 | Select | Switch to the other path at a fork. It appears only when that path is easier or faster for your horse. |
 
+The strip at the top left shows what comes next, such as "Next: Canter, Jump x3". "x3" means three jumps in a row.
+
 The hints show your own key settings.
 
 The yellow pointer above the strength bar shows how much strength is left at the finish if you keep your pace. It turns red when you need to slow down, because the horse would run out of strength. "On track", "tight" and "too slow" compare your ride with the time limit. "Risky" means that the horse may get injured or refuse.

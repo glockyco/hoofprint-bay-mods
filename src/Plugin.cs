@@ -28,6 +28,7 @@ public sealed class Plugin : BasePlugin
     internal static ConfigEntry<bool> Praise = null!;
     internal static ConfigEntry<bool> Lessons = null!;
     internal static ConfigEntry<bool> Forecast = null!;
+    internal static ConfigEntry<bool> ComingUp = null!;
     internal static ConfigEntry<bool> RideLog = null!;
     internal static ConfigEntry<HelpLevel> Help = null!;
     internal static ConfigEntry<Key> HelpKey = null!;
@@ -44,6 +45,7 @@ public sealed class Plugin : BasePlugin
         Lessons = Config.Bind(section, "Lessons", true, "Highlight the button that corrects the student in riding lessons.");
         Forecast = Config.Bind("Display", "Forecast", true, "Show the chance to finish in the horse and course lists, before the start and during the ride.");
 
+        ComingUp = Config.Bind("Display", "ComingUp", true, "Show the next jumps and paces before their hints appear.");
         Help = Config.Bind("Display", "Help", HelpLevel.Full, "How much help to show: Full, JumpsOnly or Off.");
         HelpKey = Config.Bind("Display", "HelpKey", Key.F8, "The key that switches between the help levels during a ride.");
         RideLog = Config.Bind("Debug", "RideLog", false, "Save each ride with the predicted strength and time to BepInEx/RidingPrompts.");
