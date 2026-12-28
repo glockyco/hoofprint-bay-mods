@@ -6,7 +6,7 @@ namespace RidingPrompts;
 /// <summary>Lives on the ride and passes the game's events to the session, which does the work.</summary>
 public sealed class RidePrompts : MonoBehaviour
 {
-    /// <summary>The fork whose path the player can switch, set when the horse reaches or leaves it.</summary>
+    /// <summary>The fork whose path the player can switch, set when the horse reaches it.</summary>
     internal static Fork? ReachedFork;
 
     /// <summary>How the ride ended, or null while it lasts.</summary>

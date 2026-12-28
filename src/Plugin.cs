@@ -72,7 +72,12 @@ public sealed class Plugin : BasePlugin
 
     [HarmonyPatch(typeof(Fork), nameof(Fork.Activate))]
     [HarmonyPostfix]
-    private static void OnForkChanged(Fork __instance) => RidePrompts.ReachedFork = __instance;
+    private static void OnForkChanged(Fork __instance, bool active)
+    {
+        // A fork that the horse has passed reports in every frame that it is not active.
+        if (active)
+            RidePrompts.ReachedFork = __instance;
+    }
 
     /// <summary>
     /// The press that completes a change of pace starts a coroutine, which changes the pace after a moment.

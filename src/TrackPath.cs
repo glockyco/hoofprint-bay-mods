@@ -5,8 +5,9 @@ using UnityEngine;
 namespace RidingPrompts;
 
 /// <summary>What decides which path at a fork suits a horse.</summary>
-/// <param name="InHurry">The ride has a time limit, so the faster path is better.</param>
-internal readonly record struct PathNeeds(float Strength, int Trust, bool InHurry);
+/// <param name="Strength">The strength at the fork.</param>
+/// <param name="InHurry">The ride has a time limit, so time counts.</param>
+internal readonly record struct PathNeeds(Rider Rider, float Strength, bool InHurry);
 
 internal enum PathAdvantage
 {
@@ -18,8 +19,10 @@ internal enum PathAdvantage
 /// <summary>A way along track pieces, with everything the horse meets on it.</summary>
 internal sealed class TrackPath
 {
-    /// <summary>A difference below this many seconds is not worth a hint.</summary>
-    private const float WorthwhileSeconds = 0.5f;
+    /// <summary>A path has to save this many seconds, with a mistake counted as its penalty, to be worth a hint.</summary>
+    private const float WorthwhileSeconds = 2f;
+
+    private float? _cost;
 
     /// <summary>The metres the horse really covers.</summary>
     public float Length { get; private set; }
@@ -79,13 +82,14 @@ internal sealed class TrackPath
         return path;
     }
 
+    /// <summary>Whether this path is worth a switch, and why.</summary>
     public PathAdvantage AdvantageOver(TrackPath other, in PathNeeds needs)
     {
-        var tooHigh = JumpsTooHigh(needs.Strength);
-        var othersTooHigh = other.JumpsTooHigh(needs.Strength);
-        if (tooHigh != othersTooHigh)
-            return tooHigh < othersTooHigh ? PathAdvantage.Easier : PathAdvantage.None;
-        return needs.InHurry && Seconds(needs.Trust) + WorthwhileSeconds < other.Seconds(needs.Trust) ? PathAdvantage.Faster : PathAdvantage.None;
+        var gain = other.Cost(needs) - Cost(needs);
+        if (gain < WorthwhileSeconds)
+            return PathAdvantage.None;
+        var sooner = (other.Length - Length) / RideRules.Speed(Pace.Canter);
+        return needs.InHurry && sooner > gain / 2f ? PathAdvantage.Faster : PathAdvantage.Easier;
     }
 
     /// <summary>Whether something on a track piece stands on the given way. Without a fork there is only one.</summary>
@@ -102,23 +106,20 @@ internal sealed class TrackPath
 
     private static Fork? ForkOn(SidescrollerGroundElement element) => element.GetComponentInChildren<Fork>(true);
 
-    private int JumpsTooHigh(float strength)
+    /// <summary>What the path costs a horse that arrives at a canter, by the same reckoning as the whole ride.</summary>
+    private float Cost(in PathNeeds needs)
     {
-        var count = 0;
-        foreach (var (jump, _, _) in Jumps)
-        {
-            if (!FenceReader.CanClear(jump, strength))
-                count++;
-        }
-        return count;
-    }
-
-    private float Seconds(int trust)
-    {
-        var seconds = Length / RideRules.Speed(Pace.Canter);
-        foreach (var (thing, _) in ScaryThings)
-            seconds += new Scare(0f, thing.scariness, thing.thresholdOffset).Delay(trust);
-        return seconds;
+        const float atLeisure = 0.1f;
+        if (_cost is { } known)
+            return known;
+        var jumps = Jumps.ConvertAll(jump => FenceReader.Read(jump.Obstacle, jump.Place));
+        jumps.Sort((a, b) => a.Place.CompareTo(b.Place));
+        var scares = ScaryThings.ConvertAll(thing => new Scare(thing.Place, thing.Thing.scariness, thing.Thing.thresholdOffset));
+        scares.Sort((a, b) => a.Place.CompareTo(b.Place));
+        var course = new Course(Length, needs.InHurry ? PaceGoal.Fastest : PaceGoal.Free, 0f, jumps, Array.Empty<Gate>(), scares);
+        var planner = new Planner(course, needs.Rider, needs.InHurry ? 1f : atLeisure, isRough: true);
+        _cost = planner.Cost(new RideState(0f, Pace.Canter, needs.Strength));
+        return _cost.Value;
     }
 
     private void Add(SidescrollerGroundElement element, bool alternate)

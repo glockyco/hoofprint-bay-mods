@@ -158,14 +158,19 @@ internal sealed class RidePlan
         );
     }
 
-    /// <summary>Whether the horse has just passed a fork on a way that the plan did not take.</summary>
+    /// <summary>
+    /// Whether the way at the fork ahead is no longer the one in the plan. The plan follows at once,
+    /// because the first fences may stand right behind the fork.
+    /// </summary>
     private bool TookOtherPath()
     {
         var fork = RidePrompts.ReachedFork;
         // Each round has forks of its own, and the last one of a round stays known into the next.
-        if (fork == null || fork == _passedFork || fork.sge.nextGroundInstance == null || fork.sge.instantiatedFromPrefab == null)
+        if (fork == null || fork == _passedFork || fork.sge == null || fork.sge.instantiatedFromPrefab == null)
             return false;
-        _passedFork = fork;
+        // From here on the player can no longer switch.
+        if (fork.sge.nextGroundInstance != null)
+            _passedFork = fork;
         var key = (_ride.currentRound - 1, fork.sge.instantiatedFromPrefab.GetInstanceID());
         _choices[key] = fork.goAlternate;
         return _layout.Choice(key.Item1, key.Item2) is { } planned && planned != fork.goAlternate;

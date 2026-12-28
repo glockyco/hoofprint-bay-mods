@@ -197,8 +197,8 @@ internal sealed class Guide
         for (var i = next; i < _course.Jumps.Count && _course.Jumps[i].Place < state.Place + ahead; i++)
         {
             var jump = _course.Jumps[i];
-            if (float.IsPositiveInfinity(jump.StrengthNeeded(state.Pace)))
-                return !float.IsPositiveInfinity(jump.StrengthNeeded(wanted));
+            if (jump.StrengthNeeded(state.Pace) > _rider.MaxStrength)
+                return jump.StrengthNeeded(wanted) <= _rider.MaxStrength;
         }
         return false;
     }

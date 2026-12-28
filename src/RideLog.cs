@@ -34,6 +34,8 @@ internal sealed class RideLog
     private int _knocks;
     private int _falls;
     private int _refusals;
+    private Course _course;
+    private (Fork?, bool) _fork;
     private bool _closed;
 
     public RideLog(Sidescroller ride, RidePlan plan, RideWatch watch)
@@ -42,6 +44,7 @@ internal sealed class RideLog
         _plan = plan;
         _watch = watch;
         _modelStrength = ride.currentStrength;
+        _course = plan.Now.Course;
 
         var directory = Path.Combine(BepInEx.Paths.BepInExRootPath, "RidingPrompts");
         Directory.CreateDirectory(directory);
@@ -56,10 +59,16 @@ internal sealed class RideLog
                 $"# ride course={ride.selectedCourse.name} mod={version} game={Application.version} help={Plugin.Help.Value} auto_jump={DataManager.i.settings.autoJump} trust={horse.trust} strength={horse.GetStrength(true):F0} endurance={horse.GetEndurance(true):F0} exercise={horse.exercise:F0} finish_chance={outlook.FinishChance:F2} mistakes={outlook.Mistakes:F1} problem={outlook.Problem} limit={outlook.TimeLimit:F0} jumps={plan.Now.Course.Jumps.Count} too_high={outlook.JumpsTooHigh}"
             )
         );
-        // The course itself, so that the ride can be repeated in a test.
-        foreach (var line in plan.Now.Course.Write().TrimEnd().Split('\n'))
-            _file.WriteLine("#= " + line);
+        WriteCourse();
         _file.WriteLine("time,distance_left,jumps_left,gait,target,strength,model_strength,trust,predicted_time,slowest_frame_ms,place,correction");
+    }
+
+    /// <summary>The course itself, so that the ride can be repeated in a test.</summary>
+    private void WriteCourse()
+    {
+        _course = _plan.Now.Course;
+        foreach (var line in _course.Write().TrimEnd().Split('\n'))
+            _file.WriteLine("#= " + line);
     }
 
     /// <summary>Notes the hint when it appears, changes or disappears.</summary>
@@ -120,6 +129,18 @@ internal sealed class RideLog
         _slowestFrame = Math.Max(_slowestFrame, Time.unscaledDeltaTime);
         if (_ride.courseFinished)
             return;
+
+        if (RidePrompts.ReachedFork is { } fork && (fork, fork.goAlternate) != _fork)
+        {
+            _fork = (fork, fork.goAlternate);
+            Event("fork", fork.goAlternate ? "other way" : "first way");
+        }
+        // The player has taken another way, or the game has revealed something new.
+        if (_plan.Now.Course.Jumps != _course.Jumps)
+        {
+            Event("plan", "new course");
+            WriteCourse();
+        }
 
         var rate = RideRules.Rate((Pace)(int)_ride.currentGait, _ride.horse.Data.GetEndurance(true));
         _modelStrength = Mathf.Clamp(_modelStrength + rate * Time.deltaTime, 0f, _ride.currentMaxStrength);

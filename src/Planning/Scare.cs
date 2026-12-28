@@ -89,11 +89,4 @@ internal readonly record struct Scare(float Place, int Scariness, float Offset)
     /// <summary>The seconds of standing in front of it, until the horse goes on by praise and a key.</summary>
     public float HaltSeconds(float trust) =>
         Halts(trust) ? 1f + Math.Max(0f, PanicDistance(trust)) / ((LeastRelief + MostRelief) / 2f) * SecondsPerPraise : 0f;
-
-    /// <summary>How much longer it takes past it than on an empty track.</summary>
-    public float Delay(float trust)
-    {
-        var walk = Fastest(trust) == Pace.Walk ? Place - NoticedFrom(trust) : 0f;
-        return HaltSeconds(trust) + walk * (1f / RideRules.Speed(Pace.Walk) - 1f / RideRules.Speed(Pace.Canter));
-    }
 }

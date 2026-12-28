@@ -206,7 +206,7 @@ internal sealed class RideSession
             return _pathAdvantage;
         _comparedFork = fork;
         _comparedAlternate = fork.goAlternate;
-        var needs = new PathNeeds(_ride.currentStrength, _ride.horse.Data.trust, _ride.selectedCourse.TimeLimit > 0f);
+        var needs = new PathNeeds(_plan.Now.Rider, _ride.currentStrength, _ride.selectedCourse.TimeLimit > 0f);
         var chosen = TrackPath.Through(fork.sge, alternate: false, needs);
         var other = TrackPath.Through(fork.sge, alternate: true, needs);
         return _pathAdvantage = other.AdvantageOver(chosen, needs);

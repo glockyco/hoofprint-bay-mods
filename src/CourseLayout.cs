@@ -9,13 +9,15 @@ namespace RidingPrompts;
 /// </summary>
 internal sealed class CourseLayout
 {
+    /// <summary>The share of its strength that a horse has left at a fork, more or less.</summary>
+    private const float UsualShare = 0.6f;
+
     private readonly CourseManager.Course _course;
     private readonly List<Jump> _jumps = new();
     private readonly List<float> _onBar = new();
     private readonly List<SidescrollerObstacle> _rolled = new();
     private readonly List<Scare> _scares = new();
     private readonly List<IReadOnlyDictionary<int, bool>> _choices = new();
-    private readonly int _trust;
     private readonly bool _isCompetition;
     private readonly float _roundLength;
     private readonly float _length;
@@ -35,7 +37,6 @@ internal sealed class CourseLayout
     {
         _course = course;
         _isCompetition = type == CourseType.COMPETITION;
-        _trust = horse.trust;
 
         var stage = DataManager.i.data.buildings[(int)BuildingType.RIDING_ARENA].stage;
         var arena = course.arena != null ? course.arena : AtStage(course.arenasPerStage, stage);
@@ -44,7 +45,8 @@ internal sealed class CourseLayout
         LengthOnBar = _roundLength * course.numRounds;
 
         RollJumps(courseIndex, stage);
-        var needs = new PathNeeds(horse.GetStrength(true), horse.trust, TimeLimit > 0f);
+        var rider = RidePlan.RiderOf(horse);
+        var needs = new PathNeeds(rider, UsualShare * rider.MaxStrength, TimeLimit > 0f);
         for (var round = 0; round < course.numRounds; round++)
         {
             foreach (var obstacle in course.obstacles)
