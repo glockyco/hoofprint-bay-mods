@@ -88,6 +88,6 @@ With `RideLog = true` in the settings, the mod saves each ride to `BepInEx/Ridin
 python3 tools/ride_report.py FOLDER
 ```
 
-After a game update, look for a large strength model error there, because the rules in `src/Planning/RideRules.cs` and `src/Fright.cs` are copied from the game's code. New or changed fences need `uv run --with UnityPy python tools/read_fences.py GAME_FOLDER`.
+After a game update, look for a large strength model error there, because the rules in `src/Planning/RideRules.cs` and `src/Planning/Scare.cs` are copied from the game's code. New or changed fences need `uv run --with UnityPy python tools/read_fences.py GAME_FOLDER`.
 
 To let someone else test the mod, `tools/test_package.sh BEPINEX_ZIP` packs a zip with BepInEx, the mod, the ride log switched on and the instructions from `packaging/`.

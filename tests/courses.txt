@@ -1,21 +1,21 @@
 == TRAINING 0 course.train.polework RIDING
 course	120.0	WithinLimit	60	Gallop	False
-jump	13.00	30	4	0	DIY TiresWithPole 25
-jump	26.00	60	4	0	DIY Bucket 40
-jump	41.00	60	4	0	DIY Brooms Cross 35
+jump	13.00	30	4	0	Blocks 25
+jump	26.00	60	4	0	Blocks 40
+jump	41.00	60	4	0	Blocks Cross 35
 jump	48.00	90	4	0	Fence Vertical 50
-jump	73.00	30	4	0	DIY TiresWithPole 25
-jump	86.00	60	4	0	DIY Bucket 40
-jump	101.00	60	4	0	DIY Brooms Cross 35
+jump	73.00	30	4	0	Blocks 25
+jump	86.00	60	4	0	Blocks 40
+jump	101.00	60	4	0	Blocks Cross 35
 jump	108.00	90	4	0	Fence Vertical 50
 == TRAINING 1 course.train.caprilli1 RIDING
 course	120.0	Free	0	Gallop	True
-jump	16.00	60	4	0	DIY Brooms Cross 35
-jump	36.00	60	4	0	DIY Bucket 40
-jump	53.00	30	4	0	DIY TiresWithPole 25
-jump	76.00	60	4	0	DIY Brooms Cross 35
-jump	96.00	60	4	0	DIY Bucket 40
-jump	113.00	30	4	0	DIY TiresWithPole 25
+jump	16.00	60	4	0	Blocks Cross 35
+jump	36.00	60	4	0	Blocks 40
+jump	53.00	30	4	0	Blocks 25
+jump	76.00	60	4	0	Blocks Cross 35
+jump	96.00	60	4	0	Blocks 40
+jump	113.00	30	4	0	Blocks 25
 gate	2.4	Walk
 gate	6.4	Trot
 gate	24.4	Canter
@@ -44,32 +44,32 @@ gate	106.4	Gallop
 gate	122.4	Canter
 == TRAINING 3 course.train.showjumping1 RIDING
 course	150.0	WithinLimit	44	Gallop	False
-jump	17.00	60	4	0	DIY Bucket 40
+jump	17.00	60	4	0	Blocks 40
 jump	30.00	90	4	0	Fence Vertical 50
-jump	45.00	60	4	0	DIY TiresWithPole 50
+jump	45.00	60	4	0	Blocks 50
 jump	52.00	90	4	0	Fence Vertical 50
 jump	65.00	90	6	0	Blocks Oxer 50
-jump	92.00	60	4	0	DIY Bucket 40
+jump	92.00	60	4	0	Blocks 40
 jump	105.00	90	4	0	Fence Vertical 50
-jump	120.00	60	4	0	DIY TiresWithPole 50
+jump	120.00	60	4	0	Blocks 50
 jump	127.00	90	4	0	Fence Vertical 50
 jump	140.00	90	6	0	Blocks Oxer 50
 == TRAINING 4 course.train.showjumping2 RIDING
 course	225.0	WithinLimit	64	Gallop	False
-jump	14.00	90	6	0	DIY Brooms Oxer 60
+jump	14.00	90	6	0	Fence Oxer 60
 jump	25.00	120	4	0	Fence Vertical 70
-jump	45.00	90	4	0	DIY BarrelWithPole 70
-jump	58.00	90	4	0	DIY BarrelWithPole 70
+jump	45.00	90	4	0	Blocks 70
+jump	58.00	90	4	0	Blocks 70
 jump	65.00	120	6	0	Fence Oxer 70
-jump	89.00	90	6	0	DIY Brooms Oxer 60
+jump	89.00	90	6	0	Fence Oxer 60
 jump	100.00	120	4	0	Fence Vertical 70
-jump	120.00	90	4	0	DIY BarrelWithPole 70
-jump	133.00	90	4	0	DIY BarrelWithPole 70
+jump	120.00	90	4	0	Blocks 70
+jump	133.00	90	4	0	Blocks 70
 jump	140.00	120	6	0	Fence Oxer 70
-jump	164.00	90	6	0	DIY Brooms Oxer 60
+jump	164.00	90	6	0	Fence Oxer 60
 jump	175.00	120	4	0	Fence Vertical 70
-jump	195.00	90	4	0	DIY BarrelWithPole 70
-jump	208.00	90	4	0	DIY BarrelWithPole 70
+jump	195.00	90	4	0	Blocks 70
+jump	208.00	90	4	0	Blocks 70
 jump	215.00	120	6	0	Fence Oxer 70
 == TRAINING 5 course.train.showjumping3 RIDING
 course	225.0	WithinLimit	64	Gallop	False
@@ -230,11 +230,11 @@ jump	18.67	90	6	0	Forest Watergulley 200
 jump	63.37	120	4	0	Forest Treetrunks 100
 jump	143.99	90	4	0	Forest Hedge 50
 jump	170.97	90	4	0	Forest Logpile 50
-jump	194.68	60	4	0	Forest Log 30
+jump	194.68	60	4	0	Forest Rocks 30
 == TRAIL 4 course.trail.forest4 RIDING
 course	240.0	Free	0	Gallop	False
 jump	10.51	60	4	0	Forest Log 30
-jump	41.44	60	4	0	Forest Log 30
+jump	41.44	60	4	0	Forest Rocks 30
 jump	54.07	90	4	0	Forest Rocks 70
 jump	82.00	90	4	0	Forest Water 200
 jump	103.26	120	4	0	Forest Stones 90
@@ -257,7 +257,7 @@ jump	120.00	150	6	0	CrossCountry Vertical 100
 jump	125.30	60	4	0	CrossCountry BankDown 70
 jump	148.86	150	6	0	CrossCountry Vertical 100
 jump	170.18	150	6	0	CrossCountry Vertical 100
-jump	175.96	60	4	1	CrossCountry BankDown 70
+jump	175.96	60	4	1	CrossCountry BankDown 90
 jump	184.47	90	4	2	CrossCountry BankUp 90
 jump	191.55	150	6	0	CrossCountry Vertical 100
 jump	218.33	150	8	0	CrossCountry Oxer 90
@@ -295,7 +295,7 @@ jump	182.41	60	4	0	Forest Rocks 30
 scare	78.7	40	0.0
 == TRAIL 11 course.trail.mountain2 RIDING
 course	255.0	Free	0	Gallop	False
-jump	23.79	60	5	0	Beach InvisibleDitch 140
+jump	23.79	60	5	0	CrossCountry Ditch 140
 jump	40.94	60	5	0	Beach InvisibleDitch 140
 jump	58.44	90	4	0	Forest Stones 60
 jump	122.63	60	5	0	Beach InvisibleDitch 140
@@ -344,15 +344,15 @@ gate	104.4	Gallop
 gate	120.4	Canter
 == COMPETITION 2 course.competition.showjumpingL RIDING
 course	150.0	Fastest	40	Gallop	False
-jump	12.50	90	4	0	Fence Vertical 50
-jump	25.00	60	4	0	Fence Cross 35
-jump	37.50	90	4	0	Fence Vertical 50
-jump	62.50	90	4	0	Fence Vertical 50
-jump	75.00	60	4	0	Fence Cross 35
-jump	87.50	90	4	0	Fence Vertical 50
-jump	112.50	90	4	0	Fence Vertical 50
-jump	125.00	60	4	0	Fence Cross 35
-jump	137.50	90	4	0	Fence Vertical 50
+jump	12.50	90	4	0	Fence Vertical 50 Wings
+jump	25.00	90	4	0	Fence Vertical 50 Wings
+jump	37.50	60	4	0	Fence Cross 35
+jump	62.50	90	4	0	Fence Vertical 50 Wings
+jump	75.00	90	4	0	Fence Vertical 50 Wings
+jump	87.50	60	4	0	Fence Cross 35
+jump	112.50	90	4	0	Fence Vertical 50 Wings
+jump	125.00	90	4	0	Fence Vertical 50 Wings
+jump	137.50	60	4	0	Fence Cross 35
 == COMPETITION 3 course.competition.crosscountryL RIDING
 course	210.0	Fastest	48	Gallop	False
 jump	22.50	60	4	0	CrossCountry 40
@@ -367,21 +367,21 @@ scare	37.7	60	0.0
 scare	142.7	60	0.0
 == COMPETITION 4 course.competition.showjumpingM1 RIDING
 course	270.0	Fastest	67	Gallop	False
-jump	15.00	120	4	0	Fence Vertical 70
-jump	30.00	120	4	0	Fence Vertical 70
-jump	45.00	90	4	0	Fence Vertical 50
-jump	60.00	90	4	0	Fence Vertical 50
-jump	75.00	90	6	0	DIY Brooms Oxer 60
-jump	105.00	120	4	0	Fence Vertical 70
-jump	120.00	120	4	0	Fence Vertical 70
-jump	135.00	90	4	0	Fence Vertical 50
-jump	150.00	90	4	0	Fence Vertical 50
-jump	165.00	90	6	0	DIY Brooms Oxer 60
-jump	195.00	120	4	0	Fence Vertical 70
-jump	210.00	120	4	0	Fence Vertical 70
-jump	225.00	90	4	0	Fence Vertical 50
-jump	240.00	90	4	0	Fence Vertical 50
-jump	255.00	90	6	0	DIY Brooms Oxer 60
+jump	15.00	120	4	0	Fence Vertical 70 Wings
+jump	30.00	90	4	0	Fence Vertical 50 Wings
+jump	45.00	120	4	0	Fence Vertical 70 Wings
+jump	60.00	90	4	0	Fence Vertical 50 Wings
+jump	75.00	90	6	0	Fence Oxer 60
+jump	105.00	120	4	0	Fence Vertical 70 Wings
+jump	120.00	90	4	0	Fence Vertical 50 Wings
+jump	135.00	120	4	0	Fence Vertical 70 Wings
+jump	150.00	90	4	0	Fence Vertical 50 Wings
+jump	165.00	90	6	0	Fence Oxer 60
+jump	195.00	120	4	0	Fence Vertical 70 Wings
+jump	210.00	90	4	0	Fence Vertical 50 Wings
+jump	225.00	120	4	0	Fence Vertical 70 Wings
+jump	240.00	90	4	0	Fence Vertical 50 Wings
+jump	255.00	90	6	0	Fence Oxer 60
 == COMPETITION 5 course.competition.crosscountryM1 RIDING
 course	330.0	Fastest	75	Gallop	False
 jump	22.50	90	4	0	CrossCountry Trippelbar 60
@@ -389,7 +389,7 @@ jump	39.84	60	4	1	CrossCountry BankUp 70
 jump	47.30	60	4	0	CrossCountry 40
 jump	84.70	90	4	0	CrossCountry Trippelbar 60
 jump	93.27	90	6	0	CrossCountry Oxer 60
-jump	120.00	60	4	0	CrossCountry 40
+jump	120.00	60	4	0	CrossCountry Vertical 40
 jump	144.72	60	4	1	CrossCountry BankUp 70
 jump	155.30	60	4	0	CrossCountry BankDown 70
 jump	187.50	90	4	0	CrossCountry Trippelbar 60
@@ -397,35 +397,35 @@ jump	204.84	60	4	1	CrossCountry BankUp 70
 jump	212.30	60	4	0	CrossCountry 40
 jump	249.70	90	4	0	CrossCountry Trippelbar 60
 jump	258.27	90	6	0	CrossCountry Oxer 60
-jump	285.00	60	4	0	CrossCountry 40
+jump	285.00	60	4	0	CrossCountry Vertical 40
 jump	309.72	60	4	1	CrossCountry BankUp 70
 jump	320.30	60	4	0	CrossCountry BankDown 70
 scare	112.7	60	0.0
 scare	277.7	60	0.0
 == COMPETITION 6 course.competition.showjumpingM2 RIDING
 course	270.0	Fastest	61	Gallop	False
-jump	15.00	120	4	0	Fence Vertical 70
-jump	30.00	120	6	0	Fence Oxer 70
-jump	45.00	120	4	0	Fence Vertical 70
-jump	60.00	90	6	0	Water 300
-jump	75.00	120	4	0	Fence Vertical 70
-jump	105.00	120	4	0	Fence Vertical 70
-jump	120.00	120	6	0	Fence Oxer 70
-jump	135.00	120	4	0	Fence Vertical 70
-jump	150.00	90	6	0	Water 300
-jump	165.00	120	4	0	Fence Vertical 70
-jump	195.00	120	4	0	Fence Vertical 70
-jump	210.00	120	6	0	Fence Oxer 70
-jump	225.00	120	4	0	Fence Vertical 70
-jump	240.00	90	6	0	Water 300
-jump	255.00	120	4	0	Fence Vertical 70
+jump	15.00	90	6	0	Water 300
+jump	30.00	120	4	0	Fence Vertical 85 Wings
+jump	45.00	120	4	0	Fence Vertical 85 Wings
+jump	60.00	120	4	0	Fence Vertical 70
+jump	75.00	120	6	0	Fence Oxer 70
+jump	105.00	90	6	0	Water 300
+jump	120.00	120	4	0	Fence Vertical 85 Wings
+jump	135.00	120	4	0	Fence Vertical 85 Wings
+jump	150.00	120	4	0	Fence Vertical 70
+jump	165.00	120	6	0	Fence Oxer 70
+jump	195.00	90	6	0	Water 300
+jump	210.00	120	4	0	Fence Vertical 85 Wings
+jump	225.00	120	4	0	Fence Vertical 85 Wings
+jump	240.00	120	4	0	Fence Vertical 70
+jump	255.00	120	6	0	Fence Oxer 70
 == COMPETITION 7 course.competition.crosscountryM2 RIDING
 course	480.0	Fastest	111	Gallop	False
 jump	24.84	60	4	1	CrossCountry BankUp 70
 jump	32.30	120	4	0	CrossCountry Vertical 70
 jump	69.70	90	6	0	CrossCountry Corner 70
 jump	78.27	90	6	0	CrossCountry Corner 70
-jump	105.00	120	4	0	CrossCountry Vertical 70
+jump	105.00	120	4	0	Crosscountry 70
 jump	135.00	60	4	0	CrossCountry Ditch 100
 jump	159.72	60	4	1	CrossCountry BankUp 70
 jump	170.30	60	4	0	CrossCountry BankDown 70
@@ -436,7 +436,7 @@ jump	264.84	60	4	1	CrossCountry BankUp 70
 jump	272.30	120	4	0	CrossCountry Vertical 70
 jump	309.70	90	6	0	CrossCountry Corner 70
 jump	318.27	90	6	0	CrossCountry Corner 70
-jump	345.00	120	4	0	CrossCountry Vertical 70
+jump	345.00	120	4	0	Crosscountry 70
 jump	375.00	60	4	0	CrossCountry Ditch 100
 jump	399.72	60	4	1	CrossCountry BankUp 70
 jump	410.30	60	4	0	CrossCountry BankDown 70
@@ -449,37 +449,37 @@ scare	337.7	60	0.0
 scare	449.3	60	0.0
 == COMPETITION 8 course.competition.showjumpingH RIDING
 course	360.0	Fastest	79	Gallop	False
-jump	13.33	150	6	0	Fence Vertical 100
-jump	26.67	150	6	0	Fence Wall 100
-jump	40.00	150	6	0	Fence Vertical 100
-jump	53.33	150	8	0	Fence Oxer 100
-jump	66.67	150	6	0	Fence Vertical 100
-jump	80.00	150	6	0	Fence Vertical 100
-jump	93.33	150	8	0	Fence Oxer 100
+jump	13.33	150	6	0	Fence Wall 100
+jump	26.67	150	6	0	Fence Vertical 100 Wings
+jump	40.00	150	8	0	Fence Oxer 100 Wings
+jump	53.33	150	6	0	Fence Vertical 100 Wings
+jump	66.67	150	6	0	Fence Vertical 100 Wings
+jump	80.00	150	6	0	Fence Vertical 100 Wings
+jump	93.33	150	8	0	Fence Oxer 100 Wings
 jump	106.67	90	7	0	Water 400
-jump	133.33	150	6	0	Fence Vertical 100
-jump	146.67	150	6	0	Fence Wall 100
-jump	160.00	150	6	0	Fence Vertical 100
-jump	173.33	150	8	0	Fence Oxer 100
-jump	186.67	150	6	0	Fence Vertical 100
-jump	200.00	150	6	0	Fence Vertical 100
-jump	213.33	150	8	0	Fence Oxer 100
+jump	133.33	150	6	0	Fence Wall 100
+jump	146.67	150	6	0	Fence Vertical 100 Wings
+jump	160.00	150	8	0	Fence Oxer 100 Wings
+jump	173.33	150	6	0	Fence Vertical 100 Wings
+jump	186.67	150	6	0	Fence Vertical 100 Wings
+jump	200.00	150	6	0	Fence Vertical 100 Wings
+jump	213.33	150	8	0	Fence Oxer 100 Wings
 jump	226.67	90	7	0	Water 400
-jump	253.33	150	6	0	Fence Vertical 100
-jump	266.67	150	6	0	Fence Wall 100
-jump	280.00	150	6	0	Fence Vertical 100
-jump	293.33	150	8	0	Fence Oxer 100
-jump	306.67	150	6	0	Fence Vertical 100
-jump	320.00	150	6	0	Fence Vertical 100
-jump	333.33	150	8	0	Fence Oxer 100
+jump	253.33	150	6	0	Fence Wall 100
+jump	266.67	150	6	0	Fence Vertical 100 Wings
+jump	280.00	150	8	0	Fence Oxer 100 Wings
+jump	293.33	150	6	0	Fence Vertical 100 Wings
+jump	306.67	150	6	0	Fence Vertical 100 Wings
+jump	320.00	150	6	0	Fence Vertical 100 Wings
+jump	333.33	150	8	0	Fence Oxer 100 Wings
 jump	346.67	90	7	0	Water 400
 == COMPETITION 9 course.competition.crosscountryH RIDING
 course	570.0	Fastest	134	Gallop	False
 jump	20.18	150	6	0	CrossCountry Vertical 100
-jump	25.95	60	4	1	CrossCountry BankDown 70
+jump	25.95	60	4	1	CrossCountry BankDown 90
 jump	34.47	90	4	2	CrossCountry BankUp 90
 jump	41.55	150	6	0	CrossCountry Vertical 100
-jump	56.21	120	4	0	CrossCountry Vertical 70
+jump	56.21	120	4	0	Crosscountry 70
 jump	63.42	150	8	0	CrossCountry Oxer 90
 jump	96.43	150	8	0	CrossCountry Oxer 120
 jump	112.50	150	6	0	CrossCountry Tripplebar 90
@@ -490,16 +490,16 @@ jump	181.82	60	4	0	CrossCountry BankDown 70
 jump	187.51	150	6	0	CrossCountry Vertical 100
 jump	192.59	60	4	1	CrossCountry BankUp 70
 jump	197.60	120	4	0	CrossCountry Vertical 70
-jump	219.97	120	4	0	CrossCountry Vertical 70
+jump	219.97	120	4	0	Crosscountry 70
 jump	224.50	60	5	0	CrossCountry Ditch 140
-jump	229.94	120	4	0	CrossCountry Vertical 70
+jump	229.94	120	4	0	Crosscountry 70
 jump	263.33	150	8	0	CrossCountry Oxer 90
 jump	269.40	150	6	0	CrossCountry Tripplebar 90
 jump	305.18	150	6	0	CrossCountry Vertical 100
-jump	310.95	60	4	1	CrossCountry BankDown 70
+jump	310.95	60	4	1	CrossCountry BankDown 90
 jump	319.47	90	4	2	CrossCountry BankUp 90
 jump	326.55	150	6	0	CrossCountry Vertical 100
-jump	341.21	120	4	0	CrossCountry Vertical 70
+jump	341.21	120	4	0	Crosscountry 70
 jump	348.42	150	8	0	CrossCountry Oxer 90
 jump	381.43	150	8	0	CrossCountry Oxer 120
 jump	397.50	150	6	0	CrossCountry Tripplebar 90
@@ -510,9 +510,9 @@ jump	466.82	60	4	0	CrossCountry BankDown 70
 jump	472.51	150	6	0	CrossCountry Vertical 100
 jump	477.59	60	4	1	CrossCountry BankUp 70
 jump	482.60	120	4	0	CrossCountry Vertical 70
-jump	504.97	120	4	0	CrossCountry Vertical 70
+jump	504.97	120	4	0	Crosscountry 70
 jump	509.50	60	5	0	CrossCountry Ditch 140
-jump	514.94	120	4	0	CrossCountry Vertical 70
+jump	514.94	120	4	0	Crosscountry 70
 jump	548.33	150	8	0	CrossCountry Oxer 90
 jump	554.40	150	6	0	CrossCountry Tripplebar 90
 scare	52.7	60	0.0
