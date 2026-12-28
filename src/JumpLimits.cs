@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace RidingPrompts;
 
@@ -33,6 +34,13 @@ internal static class JumpLimits
         : CanClear(obstacle, FullStrength) ? FullStrength
         : float.PositiveInfinity;
 
+    /// <summary>The least strength at which a horse can clear an obstacle at one pace, or infinity.</summary>
+    public static float StrengthNeeded(SidescrollerObstacle obstacle, Gait gait) =>
+        CanClear(obstacle, gait, 0f) ? 0f
+        : CanClear(obstacle, gait, FairStrength) ? FairStrength
+        : CanClear(obstacle, gait, FullStrength) ? FullStrength
+        : float.PositiveInfinity;
+
     /// <summary>The strength a jump costs. A horse that cannot jump high enough pays only for the jump it makes.</summary>
     public static int Cost(SidescrollerObstacle obstacle, Gait gait, float strength)
     {
@@ -42,6 +50,23 @@ internal static class JumpLimits
             Math.Min(airtime, obstacle.idealAirtime),
             obstacle.addiditonalStrengthCost
         );
+    }
+
+    /// <summary>The jump as the rest rule and the rehearsal need it.</summary>
+    /// <param name="riding">The pace of the horse. The suited paces closest to it come first.</param>
+    public static RestRule.Jump Describe(SidescrollerObstacle obstacle, float place, float maxStrength, Pace riding)
+    {
+        var suited = new List<Pace>();
+        for (var gait = Gait.TROT; gait <= Gait.GALLOP; gait++)
+        {
+            if ((obstacle.preferredGaits.Length == 0 || obstacle.preferredGaits.Contains(gait)) && CanClear(obstacle, gait, 100f))
+                suited.Add((Pace)(int)gait);
+        }
+        if (suited.Count == 0)
+            suited.Add(Pace.Canter);
+        suited.Sort((a, b) => Math.Abs(a - riding).CompareTo(Math.Abs(b - riding)));
+        var needed = StrengthNeeded(obstacle);
+        return new RestRule.Jump(place, needed, Cost(obstacle, (Gait)(int)suited[0], Math.Min(needed, maxStrength)), suited);
     }
 
     private static (int Height, int Airtime) Limits(SidescrollerObstacle obstacle, Gait gait, float strength)

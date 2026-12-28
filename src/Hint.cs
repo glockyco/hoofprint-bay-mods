@@ -12,6 +12,7 @@ namespace RidingPrompts;
 internal sealed class Hint
 {
     private static readonly Color NowColor = new(1f, 0.6f, 0.2f);
+    private static readonly Color HoldColor = new(0.6f, 0.8f, 1f);
     private static readonly Color BarColor = new(0.85f, 0.4f, 0.1f);
     private static readonly Color TrackColor = new(0.25f, 0.13f, 0.08f);
     private const float BarWidth = 220f;
@@ -21,7 +22,6 @@ internal sealed class Hint
     private readonly TextMeshProUGUI _text;
     private readonly Image[] _keys;
     private readonly RectTransform? _bar;
-    private readonly Vector3 _scale;
     private readonly string _label;
     private string _shown = "";
 
@@ -30,9 +30,7 @@ internal sealed class Hint
         _root = Object.Instantiate(template, parent);
         _root.name = "RidingPrompts " + labelKey;
         _root.transform.position = position;
-        _scale = _root.transform.localScale;
-        foreach (var updater in _root.GetComponentsInChildren<KeyHintUpdater>(true))
-            updater.inputAction = input;
+        SetKey(_root, input);
 
         _box = _root.transform.Find("HintDescriptionBG").GetComponent<RectTransform>();
         var description = _box.Find("HintDescriptionText");
@@ -49,15 +47,31 @@ internal sealed class Hint
         _root.SetActive(false);
     }
 
+    /// <summary>
+    /// Makes copied keys show a binding, and keeps them still. In the tutorial they pulse all the
+    /// time, which is too restless for hints that appear throughout a ride.
+    /// </summary>
+    public static void SetKey(GameObject copy, InputActionReference input)
+    {
+        foreach (var updater in copy.GetComponentsInChildren<KeyHintUpdater>(true))
+            updater.inputAction = input;
+        foreach (var pulse in copy.GetComponentsInChildren<Animation>(true))
+        {
+            pulse.transform.localScale = Vector3.one;
+            Object.DestroyImmediate(pulse);
+        }
+    }
+
     /// <param name="detail">Text after the label, such as the pace to reach and the reason.</param>
     /// <param name="progress">How close the moment to press is, from 0 to 1, where 1 means now.</param>
-    public void Show(string detail = "", float progress = 1f)
+    /// <param name="title">Replaces the label for a hint that holds the pace instead of changing it.</param>
+    public void Show(string detail = "", float progress = 1f, string? title = null)
     {
         if (!_root.activeSelf)
             _root.SetActive(true);
 
         var now = progress >= 1f;
-        var text = _label + detail;
+        var text = (title ?? _label) + detail;
         if (_shown != text)
         {
             _shown = text;
@@ -68,8 +82,7 @@ internal sealed class Hint
         }
 
         foreach (var key in _keys)
-            key.color = _bar != null && now ? NowColor : Color.white;
-        _root.transform.localScale = _bar != null && now ? _scale * 1.2f : _scale;
+            key.color = title != null ? HoldColor : _bar != null && now ? NowColor : Color.white;
         if (_bar != null)
             _bar.sizeDelta = new Vector2(BarWidth * Mathf.Clamp01(progress), 14f);
     }

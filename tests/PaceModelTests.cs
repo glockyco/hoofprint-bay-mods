@@ -14,6 +14,7 @@ public sealed class PaceModelTests(ITestOutputHelper output)
     {
         const float step = 0.05f;
         var model = new PaceModel(goal, Speeds);
+        var notice = new PaceNotice();
         var (position, time, strength, lowest) = (0f, 0f, maxStrength, maxStrength);
         var pace = Pace.Walk;
         var (jumped, changes, nextChange, jumpEnds) = (0, 0, 0f, 0f);
@@ -22,7 +23,9 @@ public sealed class PaceModelTests(ITestOutputHelper output)
             var ahead = jumps - jumped;
             var state = new RideState(length - position, ahead, strength, maxStrength, endurance, limit - time, pace, 10f);
             var jumping = time < jumpEnds;
-            if (!jumping && time >= nextChange && model.Choose(state) is { } target && target != pace)
+            var wanted = model.Choose(state);
+            var wait = notice.SecondsUntil(wanted, pace, time, urgent: strength + 2f * PaceModel.Rate(pace, endurance) < 4f);
+            if (!jumping && time >= nextChange && wait <= 0f && wanted is { } target && target != pace)
             {
                 pace += Math.Sign(target - pace);
                 changes++;
@@ -134,5 +137,12 @@ public sealed class PaceModelTests(ITestOutputHelper output)
         output.WriteLine($"{goal} {maxStrength}/{endurance} ended after {position:F0} m with strength {strength:F1}");
         Assert.True(warnedAt >= 11f);
         Assert.True(position >= length);
+    }
+
+    [Fact]
+    public void A_rested_horse_need_not_walk_on()
+    {
+        var model = new PaceModel(PaceGoal.Free, Speeds);
+        Assert.Equal(Pace.Trot, model.Choose(new RideState(100f, 3, 20f, 20f, 10f, 0f, Pace.Walk, 12f)));
     }
 }

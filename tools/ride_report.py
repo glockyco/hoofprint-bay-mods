@@ -35,17 +35,34 @@ def load(path):
 
 
 def hints(events):
-    """Each hint except the jump, which the jump's own timing judges: (kind, answer time or None)."""
+    """Each hint except the jump, which the jump's own timing judges.
+
+    Yields its kind and the seconds from the moment the key was due to the key press, or None when
+    the key never came. A negative time means that the player used the countdown to press early.
+    """
     keys = [(time, detail) for time, kind, detail in events if kind == "key" and "ignored" not in detail]
     last = events[-1][0] if events else 0
     shown = [(time, *detail.split(" ", 1)) for time, kind, detail in events if kind == "hint"]
-    for index, (start, slot, text) in enumerate(shown):
-        kind = text.split()[0]
-        if kind not in KEY_FOR:
-            continue
-        end = next((time for time, other, _ in shown[index + 1 :] if other == slot), last)
-        # The key press itself hides the hint, so both can carry the same time.
-        yield kind, next((time - start for time, key in keys if key == KEY_FOR[kind] and start <= time <= end + 0.05), None)
+    slots = defaultdict(list)
+    for time, slot, text in shown:
+        slots[slot].append((time, text.split()))
+    for entries in slots.values():
+        index = 0
+        while index < len(entries):
+            start, words = entries[index]
+            due = None if "soon" in words else start
+            index += 1
+            # The same hint goes from "soon" to "now" when its key is due.
+            while index < len(entries) and entries[index][1][0] == words[0]:
+                if due is None and "now" in entries[index][1]:
+                    due = entries[index][0]
+                index += 1
+            end = entries[index][0] if index < len(entries) else last
+            if words[0] not in KEY_FOR:
+                continue
+            # The key press itself hides the hint, so both can carry the same time.
+            press = next((time for time, key in keys if key == KEY_FOR[words[0]] and start <= time <= end + 0.05), None)
+            yield words[0], None if press is None else press - (due if due is not None else end)
 
 
 def main(arguments):
@@ -82,12 +99,16 @@ def main(arguments):
             print(f"  time {summary['actual_time']} s, predicted {summary['first_prediction']} s, limit {ride['limit']} s, strength left {summary['strength_left']}, strength model off by {summary['worst_strength_error']}")
         print(f"  jumps: {timing['early']} early, {timing['good']} good, {timing['late']} late")
         print(f"  mistakes: {count('knock')} knocks, {count('fall')} falls, {count('refusal')} refusals, {summary.get('missed_gates', '?')} missed gates")
+        for _, kind, detail in events:
+            if kind == "mistake":
+                number, reason = detail.split(" ", 1)
+                print(f"    jump {number}: {reason}")
         print(f"  keys: {presses}, help changes: {count('help')}, slowest frame {max(frames, default=0)} ms, {sum(frame > 100 for frame in frames)} stutters over 100 ms")
 
     print("\nHints over all rides")
     for kind, times in sorted(answers.items()):
         answered = [time for time in times if time is not None]
-        speed = f"median answer {statistics.median(answered):.2f} s" if answered else "never answered"
+        speed = f"median {statistics.median(answered):+.2f} s from the due moment" if answered else "never answered"
         print(f"  {kind:8} {len(times):4} shown, {len(times) - len(answered):4} not followed, {speed}")
     print("Jump key, seconds from the take-off point (negative is early)")
     for gait, values in sorted(offsets.items()):

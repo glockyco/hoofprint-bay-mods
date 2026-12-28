@@ -1,0 +1,170 @@
+Beach Boat 90	CANTER	-28	23
+Beach Bucket 40	CANTER	-29	4
+Beach Bucket 40	GALLOP	-23	6
+Beach Bucket 40	TROT	-40	8
+Beach Fence 50	CANTER	-24	7
+Beach Fence 50	GALLOP	-23	3
+Beach Fence 50	TROT	-40	12
+Beach Fence 50 b	CANTER	-24	7
+Beach Fence 50 b	GALLOP	-23	3
+Beach Fence 50 b	TROT	-40	12
+Beach Fence 50 c	CANTER	-24	7
+Beach Fence 50 c	GALLOP	-23	3
+Beach Fence 50 c	TROT	-40	12
+Beach Fence 70	CANTER	-24	9
+Beach Hedge 50	CANTER	-11	11
+Beach Hedge 50	GALLOP	-15	7
+Beach Hedge 50	TROT	-19	19
+Beach InvisibleDitch 140	CANTER	-20	3
+Beach Liferings Oxer 70	CANTER	-21	5
+Beach Net 90	CANTER	-28	23
+Beach Sandcastle 50	CANTER	-18	9
+Beach Sandcastle 60	CANTER	-26	11
+Beach Sandcastle 60	GALLOP	-31	3
+Beach Twigfence 50	CANTER	-10	10
+Beach Twigfence 50	GALLOP	-9	8
+Beach Twigfence 50	TROT	-18	18
+Beach Water 200	GALLOP	-6	11
+Blocks 25	CANTER	-13	6
+Blocks 25	GALLOP	-10	0
+Blocks 25	TROT	-23	11
+Blocks 40	CANTER	-29	4
+Blocks 40	GALLOP	-23	6
+Blocks 40	TROT	-40	8
+Blocks 50	CANTER	-14	9
+Blocks 50	GALLOP	-13	6
+Blocks 50	TROT	-24	16
+Blocks 70	CANTER	-22	8
+Blocks Cross 35	CANTER	-27	8
+Blocks Cross 35	GALLOP	-22	8
+Blocks Cross 35	TROT	-40	14
+Blocks Oxer 50	CANTER	-31	9
+Blocks Oxer 50	GALLOP	-34	2
+Cavaletti 25	CANTER	-15	5
+Cavaletti 25	TROT	-25	9
+Cavaletti Double 60	CANTER	-22	8
+Cavaletti Double 60	TROT	-38	14
+CrossCountry 40	CANTER	-16	14
+CrossCountry 40	GALLOP	-15	12
+CrossCountry 40	TROT	-27	24
+CrossCountry Corner 70	CANTER	-10	9
+CrossCountry Ditch 100	CANTER	-10	13
+CrossCountry Ditch 100	GALLOP	-11	10
+CrossCountry Ditch 140	CANTER	-20	3
+CrossCountry Ditch 70	CANTER	-18	13
+CrossCountry Ditch 70	GALLOP	-16	10
+CrossCountry Ditch 70	TROT	-30	22
+CrossCountry Oxer 120	CANTER	-28	0
+CrossCountry Oxer 60	CANTER	-25	5
+CrossCountry Oxer 90	CANTER	-30	7
+CrossCountry Trippelbar 60	CANTER	-15	5
+CrossCountry Tripplebar 90	CANTER	-24	14
+CrossCountry Vertical 100	CANTER	-30	17
+CrossCountry Vertical 40	CANTER	-16	14
+CrossCountry Vertical 40	GALLOP	-15	12
+CrossCountry Vertical 40	TROT	-27	24
+CrossCountry Vertical 70	CANTER	-14	10
+Crosscountry 70	CANTER	-14	10
+DIY BarrelWithPole 70	CANTER	-22	8
+DIY Barrels 50	CANTER	-31	10
+DIY Barrels 50	GALLOP	-34	3
+DIY Barrels 65	CANTER	-21	14
+DIY Barrels 65	GALLOP	-28	5
+DIY Boxes 50	CANTER	-9	10
+DIY Boxes 50	GALLOP	-13	5
+DIY Boxes 50	TROT	-15	18
+DIY Brooms 50	CANTER	-24	7
+DIY Brooms 50	GALLOP	-23	3
+DIY Brooms 50	TROT	-40	12
+DIY Brooms Cross 35	CANTER	-27	8
+DIY Brooms Cross 35	GALLOP	-22	8
+DIY Brooms Cross 35	TROT	-40	14
+DIY Brooms Oxer 60	CANTER	-31	8
+DIY Brooms Oxer 60	GALLOP	-34	1
+DIY Bucket 40	CANTER	-29	4
+DIY Bucket 40	GALLOP	-23	6
+DIY Bucket 40	TROT	-40	8
+DIY Spades 50	CANTER	-24	7
+DIY Spades 50	GALLOP	-23	3
+DIY Spades 50	TROT	-40	12
+DIY Spades 70	CANTER	-24	9
+DIY TiresWithPole 25	CANTER	-13	6
+DIY TiresWithPole 25	GALLOP	-10	0
+DIY TiresWithPole 25	TROT	-23	11
+DIY TiresWithPole 50	CANTER	-14	9
+DIY TiresWithPole 50	GALLOP	-13	6
+DIY TiresWithPole 50	TROT	-24	16
+DIY TiresWithPole 70	CANTER	-22	8
+DIY TiresWithPole Oxer 70	CANTER	-18	3
+DIY TiresWithPole Oxer 70	GALLOP	-18	-4
+Fence Cross 35	CANTER	-22	10
+Fence Cross 35	GALLOP	-19	10
+Fence Cross 35	TROT	-38	18
+Fence Oxer 100	CANTER	-32	11
+Fence Oxer 100 Wings	CANTER	-32	11
+Fence Oxer 60	CANTER	-31	8
+Fence Oxer 60	GALLOP	-34	1
+Fence Oxer 70	CANTER	-22	14
+Fence Vertical 100	CANTER	-34	14
+Fence Vertical 100 Wings	CANTER	-34	14
+Fence Vertical 50	CANTER	-22	9
+Fence Vertical 50	GALLOP	-22	4
+Fence Vertical 50	TROT	-37	16
+Fence Vertical 50 Wings	CANTER	-22	9
+Fence Vertical 50 Wings	GALLOP	-22	4
+Fence Vertical 50 Wings	TROT	-37	16
+Fence Vertical 60	CANTER	-22	8
+Fence Vertical 60	GALLOP	-21	3
+Fence Vertical 60	TROT	-37	14
+Fence Vertical 70	CANTER	-19	14
+Fence Vertical 70 Wings	CANTER	-19	14
+Fence Vertical 85 Wings	CANTER	-19	14
+Fence Wall 100	CANTER	-32	16
+Forest Hedge 100	CANTER	-34	17
+Forest Hedge 50	CANTER	-11	11
+Forest Hedge 50	GALLOP	-15	7
+Forest Hedge 50	TROT	-19	19
+Forest Log 30	CANTER	-18	12
+Forest Log 30	GALLOP	-16	11
+Forest Log 30	TROT	-31	20
+Forest Log 40	CANTER	-17	9
+Forest Log 40	GALLOP	-16	9
+Forest Log 40	TROT	-29	15
+Forest Logpile 50	CANTER	-20	6
+Forest Logpile 50	GALLOP	-20	3
+Forest Logpile 50	TROT	-34	11
+Forest Logpile 75	CANTER	-27	11
+Forest Rocks 100	CANTER	-27	5
+Forest Rocks 30	CANTER	-18	12
+Forest Rocks 30	GALLOP	-16	11
+Forest Rocks 30	TROT	-31	20
+Forest Rocks 70	CANTER	-22	8
+Forest Rocks Oxer 70	CANTER	-21	5
+Forest Stones 60	CANTER	-20	6
+Forest Stones 90	CANTER	-18	7
+Forest Tree 50	CANTER	-11	11
+Forest Tree 50	GALLOP	-15	7
+Forest Tree 50	TROT	-19	19
+Forest Treetrunks 100	CANTER	-13	15
+Forest Treetrunks 40	CANTER	-21	13
+Forest Treetrunks 40	GALLOP	-17	12
+Forest Treetrunks 40	TROT	-35	22
+Forest Treetrunks 50	CANTER	-21	13
+Forest Treetrunks 50	GALLOP	-17	12
+Forest Treetrunks 50	TROT	-35	22
+Forest Treetrunks 70	CANTER	-22	8
+Forest Tutorial 50	CANTER	-21	10
+Forest Tutorial 50	GALLOP	-21	5
+Forest Tutorial 50	TROT	-35	18
+Forest Twigs 50	CANTER	-20	3
+Forest Twigs 50	GALLOP	-16	3
+Forest Twigs 50	TROT	-34	6
+Forest Water 200	GALLOP	-4	11
+Forest Watergulley 200	GALLOP	-20	9
+Log 30	CANTER	-20	9
+Log 30	GALLOP	-18	9
+Log 30	TROT	-35	16
+Mountain Water 200	GALLOP	-4	11
+Water 300	GALLOP	-7	9
+Water 400	GALLOP	-12	10
+Water DIY 300	GALLOP	-13	2

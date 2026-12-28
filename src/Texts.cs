@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace RidingPrompts;
 
 /// <summary>
@@ -6,7 +8,9 @@ namespace RidingPrompts;
 /// </summary>
 internal static class Texts
 {
-    public static string KeepPace => In("keep the pace", "Tempo halten");
+    public static string KeepPace => In("Keep the pace", "Tempo halten");
+    public static string WantsFaster => In("the horse wants to speed up", "das Pferd will schneller werden");
+    public static string WantsSlower => In("the horse wants to slow down", "das Pferd will langsamer werden");
     public static string MakeRoom => In("make room for the jump", "Platz für den Anlauf");
     public static string TooClose => In("too close", "zu nah dran");
     public static string StopBeforeWorried => In("stop before it gets worried", "anhalten, bevor es Angst bekommt");
@@ -27,7 +31,6 @@ internal static class Texts
     public static string LowConfidence => In("low confidence", "wenig Vertrauen");
     public static string Risky => In("risky", "riskant");
     public static string Tight => In("tight", "knapp");
-    public static string OnTrack => In("on track", "im Zeitplan");
 
     public static string FinishChance(int percent) => In($"Finish chance: {percent}%", $"Chance aufs Ziel: {percent} %");
 
@@ -36,6 +39,17 @@ internal static class Texts
     public static string HighJumps(int jumps) => jumps == 1
             ? In("1 jump too high", "1 Sprung zu hoch")
             : In($"{jumps} jumps too high", $"{jumps} Sprünge zu hoch");
+
+    public static string Mistake(int jump, string reason) => In($"Jump {jump}: {reason}", $"Sprung {jump}: {reason}");
+    public static string MoreMistakes(int more) => In($"and {more} more", $"und {more} weitere");
+    public static string CleanJumps(int clean, int jumps) => In($"{clean} of {jumps} jumps clean", $"{clean} von {jumps} Sprüngen fehlerfrei");
+    public static string Late(float seconds) => In($"{Seconds(seconds)} s too late", $"{Seconds(seconds)} s zu spät");
+    public static string Early(float seconds) => In($"{Seconds(seconds)} s too early", $"{Seconds(seconds)} s zu früh");
+    public static string TooWeakForJump(int strength, int needed) =>
+        In($"too little strength ({strength}, needs {needed})", $"zu wenig Kraft ({strength}, braucht {needed})");
+    public static string BetterPace(string pace) => In($"better at: {pace}", $"besser im {pace}");
+    public static string KeyNotPressed => In("jump key not pressed in time", "Sprungtaste nicht rechtzeitig gedrückt");
+    public static string ReasonUnclear => In("reason unclear", "Grund unklar");
 
     public static string AllJumpsOnTime(int jumps) => In($"All {jumps} jumps on time", $"Alle {jumps} Sprünge rechtzeitig");
 
@@ -50,6 +64,12 @@ internal static class Texts
             HelpLevel.JumpsOnly => In("Riding help: jumps only", "Reithilfe: nur Sprünge"),
             _ => In("Riding help: off", "Reithilfe: aus"),
         };
+
+    private static string Seconds(float seconds)
+    {
+        var text = seconds.ToString("0.00", CultureInfo.InvariantCulture);
+        return In(text, text.Replace('.', ','));
+    }
 
     private static string In(string english, string german) => DataManager.i.settings.language == "DE" ? german : english;
 }

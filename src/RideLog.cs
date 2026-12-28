@@ -77,11 +77,11 @@ internal sealed class RideLog
         var strength = _modelStrength;
         var gait = _ride.currentGait;
         _modelStrength -= JumpLimits.Cost(obstacle, gait, strength);
-        var window = JumpWindow.For(gait);
+        var window = JumpWindow.For(obstacle.name, (Pace)(int)gait);
         var timing = seconds < window.Earliest ? "early" : seconds > window.Latest ? "late" : "good";
         Event(
             "jump",
-            FormattableString.Invariant($"{timing} offset={seconds:F2} gait={gait} strength={strength:F0} obstacle={obstacle.name.Replace(' ', '_')}")
+            FormattableString.Invariant($"{timing} offset={seconds:F2} gait={gait} strength={strength:F0} window={window.Earliest:F2}..{window.Latest:F2} obstacle={obstacle.name.Replace(' ', '_')}")
         );
     }
 

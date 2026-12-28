@@ -34,20 +34,21 @@ A card shows the same line, the best time your horse can reach and the time limi
 | Hint | What to do |
 | --- | --- |
 | Jump | Press the key when the bar is full and the key turns orange. |
-| Speed up, Slow down | Change to the pace shown. The line below says why, such as "save strength". |
+| Speed up, Slow down | Change to the pace shown. The line below says why, such as "save strength". "2x" means that your horse needs two presses, because it has little confidence. |
+| Keep the pace, with a blue key | Press the key to stop your horse from changing pace by itself. |
 | Back up | Move back to get a run-up, or to get away from something scary. |
 | Praise | Praise the horse to calm it or to raise its confidence. |
 | Select | Switch to the other path at a fork. It appears only when that path is easier or faster for your horse. |
 
-Orange marks on the track bar at the top show every jump that is still ahead. The strip below it shows the next five seconds: each mark moves towards the horse and reaches it when you have to press the jump key. A pace below the strip, such as "Canter", tells you which pace comes next and when.
+Orange marks on the track bar at the top show every jump that is still ahead. The strip below it shows the next five seconds: each mark moves towards the horse and reaches it when you have to press the jump key. The keys on the strip do the same for changes of pace, with the new pace below them.
 
 The hints show your own key settings.
 
-The yellow pointer above the strength bar shows how much strength is left at the finish if you keep your pace. It turns red when you need to slow down, because the horse would run out of strength. "On track", "tight" and "too slow" compare your ride with the time limit. "Risky" means that the horse may get injured or refuse.
+The yellow pointer above the strength bar shows how much strength is left at the finish if you keep your pace. It turns red when you need to slow down, because the horse would run out of strength. "Tight" and "too slow" at the top right warn you about the time limit. "Risky" means that the horse may get injured or refuse.
 
 ### After the ride
 
-A tip tells you how many of your jumps came too early or too late.
+Jumps that went wrong stay on the track bar as red marks. A list tells you the reason for each, such as "0.18 s too late" or "too little strength". After a ride without mistakes, a tip tells you if some of your jumps came too early or too late.
 
 ### Riding lessons
 

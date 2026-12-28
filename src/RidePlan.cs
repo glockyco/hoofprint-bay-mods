@@ -17,6 +17,12 @@ internal sealed class RidePlan
     private const int FailingRefusals = 3;
     private const int FailingKnocks = 4;
 
+    /// <summary>
+    /// Strength to spare above what a jump needs. It keeps falling on the way there, and just below
+    /// the limit a well-timed jump still knocks the fence.
+    /// </summary>
+    private const float StrengthMargin = 2f;
+
     private readonly CourseLayout _course;
     private readonly HorseData _horse;
     private readonly PaceModel _model;
@@ -26,6 +32,9 @@ internal sealed class RidePlan
     private readonly int _jumpsTooHigh;
     private readonly int _canterJumps;
     private readonly float _delay;
+
+    /// <summary>The rehearsal before the start did not get to the finish.</summary>
+    private readonly bool _runsOut;
     private float _nextUpdate;
 
     /// <summary>The pace to ride now, or NONE when any pace is fine.</summary>
@@ -57,25 +66,30 @@ internal sealed class RidePlan
         _horse = horse;
         _strength = horse.GetStrength(true);
         _startsOverworked = horse.exercise >= horse.GetTodaysExhaustionExercise();
-        _model = new PaceModel(
+        var goal =
             course.IsCompetition ? PaceGoal.Fastest
-                : course.TimeLimit > 0f ? PaceGoal.WithinLimit
-                : PaceGoal.Free,
-            ValueLibrary.i.gaitSpeeds
-        );
+            : course.TimeLimit > 0f ? PaceGoal.WithinLimit
+            : PaceGoal.Free;
+        _model = new PaceModel(goal, ValueLibrary.i.gaitSpeeds);
 
-        _strengthToKeep = 10f;
+        _strengthToKeep = 0f;
         foreach (var jump in course.JumpsPerRound)
         {
             if (!JumpLimits.CanClear(jump, _strength))
                 _jumpsTooHigh += course.Rounds;
-            else if (!JumpLimits.CanClear(jump, 49f))
-                _strengthToKeep = 50f;
+            else if (JumpLimits.StrengthNeeded(jump) is > 0f and var needed)
+                _strengthToKeep = Math.Max(_strengthToKeep, needed + StrengthMargin);
             if (!JumpLimits.CanClear(jump, Gait.GALLOP, _strength) || !jump.preferredGaits.Contains(Gait.GALLOP))
                 _canterJumps += course.Rounds;
         }
         foreach (var thing in course.ScaryThingsPerRound)
             _delay += Fright.Delay(thing, horse.trust) * course.Rounds;
+
+        if (course.Gates == null && course.Jumps > 0)
+        {
+            var jumps = course.DescribeJumps(_strength, withRolled: true);
+            _runsOut = !Rehearsal.Ride(goal, ValueLibrary.i.gaitSpeeds, jumps, course.Length, _strength, horse.GetEndurance(true), _strengthToKeep, course.TimeLimit).Finished;
+        }
 
         DistanceLeft = course.Length;
         JumpsLeft = course.Jumps;
@@ -135,7 +149,7 @@ internal sealed class RidePlan
         var refusal = FailingRefusalsChance(refusals);
         var tooHigh = _jumpsTooHigh > 0;
         var tooSlow = _course.TimeLimit > 0f && fastest > _course.TimeLimit;
-        var tooWeak = lowestStrength <= 0f;
+        var tooWeak = lowestStrength <= 0f || (_runsOut && Elapsed <= 0f);
         var problem =
             tooWeak ? RideProblem.TooWeak
             : tooHigh && (_jumpsTooHigh >= FailingKnocks || !tooSlow) ? RideProblem.JumpsTooHigh

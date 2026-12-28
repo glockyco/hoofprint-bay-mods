@@ -57,6 +57,9 @@ internal sealed class PaceModel
     /// <summary>Most jumps cost 2 strength.</summary>
     public const float JumpCost = 2f;
 
+    /// <summary>How long before its own changes of pace the plan tells the rider.</summary>
+    public const float NoticeSeconds = 3f;
+
     /// <summary>Strength to finish with, so that one mistake does not end the ride.</summary>
     private const float Reserve = 6f;
 
@@ -136,7 +139,10 @@ internal sealed class PaceModel
             case PaceGoal.Fastest:
                 return mixed;
             case PaceGoal.Free:
-                return _spending || Rate(state.Pace, state.Endurance) >= 0f && steady >= state.Pace ? null : steady;
+                // A trot costs no strength, so a rested horse need not walk on.
+                if (_spending)
+                    return state.Pace < Pace.Trot ? Pace.Trot : null;
+                return Rate(state.Pace, state.Endurance) >= 0f && steady >= state.Pace ? null : steady;
             default:
                 var time = state.SecondsLeft - 2f - state.Delay - JumpSeconds(state);
                 var needed = FlatDistance(state) / Math.Max(1f, time);
@@ -156,7 +162,9 @@ internal sealed class PaceModel
     /// </summary>
     private void UpdateSpending(in RideState state, Pace fast, float share)
     {
-        var low = Math.Min(state.StrengthToKeep + 2f * JumpCost, state.MaxStrength * (state.StrengthToKeep >= 50f ? 0.9f : 0.6f));
+        // The horse goes on at its pace until the rider has had notice.
+        var notice = NoticeSeconds * Math.Max(0f, -Rate(state.Pace, state.Endurance));
+        var low = Math.Min(state.StrengthToKeep + 2f * JumpCost + notice, state.MaxStrength * (state.StrengthToKeep >= 50f ? 0.9f : 0.6f));
         var high = Math.Min(low + 12f, state.MaxStrength * 0.97f);
         // A sprint that has begun goes on, so that the hint does not flip back and forth.
         _sprinting = share >= 0.95f || (_sprinting && share >= 0.7f && state.Strength > Reserve + 2f * JumpCost);
@@ -174,8 +182,8 @@ internal sealed class PaceModel
     /// </summary>
     private (Pace Steady, Pace Fast, float Share) Mix(in RideState state)
     {
-        // Strength held back for high jumps is not there to be spent on speed.
-        var reserve = state.StrengthToKeep >= 50f ? state.StrengthToKeep : Reserve;
+        // Strength that the jumps ahead need is not there to be spent on speed.
+        var reserve = state.Jumps > 0 ? Math.Max(Reserve, Math.Min(state.StrengthToKeep, state.MaxStrength * 0.9f)) : Reserve;
         var spare = state.Strength - reserve - state.Jumps * JumpCost;
         var flat = FlatDistance(state);
         for (var pace = Pace.Gallop; pace >= Pace.Walk; pace--)

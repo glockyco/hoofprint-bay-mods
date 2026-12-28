@@ -3,3 +3,4 @@ obj/
 dist/
 .direnv/
 Local.props
+__pycache__/

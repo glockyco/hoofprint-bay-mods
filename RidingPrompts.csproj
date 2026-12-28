@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <Compile Include="src/**/*.cs" />
+    <EmbeddedResource Include="src/JumpWindows.tsv" LogicalName="JumpWindows.tsv" />
   </ItemGroup>
 
   <ItemDefinitionGroup>
@@ -37,6 +38,7 @@
     <Reference Include="$(InteropPath)/Il2Cppmscorlib.dll" />
     <Reference Include="$(InteropPath)/Unity.InputSystem.dll" />
     <Reference Include="$(InteropPath)/Unity.TextMeshPro.dll" />
+    <Reference Include="$(InteropPath)/UnityEngine.AnimationModule.dll" />
     <Reference Include="$(InteropPath)/UnityEngine.CoreModule.dll" />
     <Reference Include="$(InteropPath)/UnityEngine.Physics2DModule.dll" />
     <Reference Include="$(InteropPath)/UnityEngine.UI.dll" />

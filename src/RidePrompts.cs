@@ -12,45 +12,38 @@ namespace RidingPrompts;
 /// </summary>
 public sealed class RidePrompts : MonoBehaviour
 {
-    /// <summary>How long before the take-off the jump hint appears and starts to fill its bar.</summary>
-    private const float JumpLeadSeconds = 1.5f;
+    /// <summary>How long before its key is due a hint appears and starts to fill its bar.</summary>
+    private const float HintLeadSeconds = 1.5f;
 
-    /// <summary>
-    /// A pace has to be reached before the take-off or the gate: time to react, time for each pace in
-    /// between, and time in the new pace.
-    /// </summary>
-    private const float ReactionSeconds = 1f;
+    /// <summary>The time from the key press to the next pace, and for each further press the horse needs.</summary>
     private const float SecondsPerPace = 0.5f;
-    private const float SettleSeconds = 0.8f;
-
-    /// <summary>Room the horse needs in front of an obstacle to pick up speed again.</summary>
-    private const float RunUpDistance = 3f;
-
-    /// <summary>Without more room for this long, something behind the horse blocks its way.</summary>
-    private const float BlockedSeconds = 2f;
-
-    /// <summary>Obstacles closer together than this leave no room to rest, or to change the pace, in between.</summary>
-    private const float NoTimeToRest = 12f;
-    private const float NoTimeForPaceChange = 8f;
+    private const float SecondsPerPress = 0.25f;
 
     /// <summary>
-    /// After a landing the hind legs are still over the obstacle for a moment, and a horse that slows
-    /// down there falls.
+    /// From the take-off until the horse can change its pace again, and what is left of that for a
+    /// horse in the air.
     /// </summary>
-    private const float ClearanceSeconds = 0.6f;
+        private const float LandingDistance = 3f;
+    private const float LongestJumpSeconds = 1.5f;
 
-    /// <summary>A faster pace is worth a hint only when the horse can keep it this long before the next jump.</summary>
-    private const float WorthwhileStretchSeconds = 4f;
+    /// <summary>
+    /// The strip counts a change of pace down, so its large hint appears only shortly before the key
+    /// is due, and only when it lasts.
+    /// </summary>
+    private const float PaceLeadSeconds = 1f;
+    private const float SteadySeconds = 0.2f;
+
+    /// <summary>How far ahead the schedule looks, so that it knows whether a sprint is worth it.</summary>
+    private const float ScheduleDistance = 60f;
+
+    /// <summary>Obstacles closer together than this leave no room to change the pace in between.</summary>
+    private const float NoTimeForPaceChange = 8f;
 
     /// <summary>Above this confidence praise after a pace change gains too little for another key press.</summary>
     private const int TrustWorthRaising = 50;
 
     /// <summary>The usual distance from the take-off to the middle of a jump that the game has not placed yet.</summary>
     private const float UsualTakeOffDistance = 2f;
-
-    /// <summary>Strength the horse uses between resting and the jump, and the longest worthwhile rest in seconds.</summary>
-    private const float StrengthForApproach = 3f;
-    private const float LongestRest = 10f;
 
     /// <summary>The fork whose path the player can switch, set when the horse reaches or leaves it.</summary>
     internal static Fork? ReachedFork;
@@ -69,25 +62,47 @@ public sealed class RidePrompts : MonoBehaviour
     private TrackAhead _trackAhead = null!;
     private JumpMap _jumpMap = null!;
     private List<float> _jumpsAhead = new();
+    private IReadOnlyList<RestRule.Jump> _plannedJumps = Array.Empty<RestRule.Jump>();
     private float _nextLookAhead;
     private float _length;
     private readonly JumpTimings _timings = new();
+    private readonly JumpMistakes _mistakes = new();
+    private readonly PaceNotice _notice = new();
+    private PaceSchedule _schedule = null!;
+    private List<PaceChange> _changes = new();
+    private readonly List<SidescrollerObstacle> _onPath = new();
+    private Attempt? _attempt;
+    private int _jumpNumber;
+    private float _lastJumpPlace = float.NegativeInfinity;
+    private float _jumpPressedAt = float.NegativeInfinity;
+    private Gait _gaitBefore;
+    private float _strengthBefore;
+    private int _failures;
+    private float _jumpedAt = float.NegativeInfinity;
+    private SidescrollerObstacle? _nextBefore;
+    private int _refusals;
     private bool _wasJumping;
     private SidescrollerObstacle? _jumpedOver;
     private float _slowerHintsFrom;
+    private PaceHint _steady;
+    private float _steadySince;
+    private int _steadyPresses;
     private float _messageUntil;
     private RideLog? _log;
-    private SidescrollerObstacle? _backingUpFrom;
-    private float _mostRoom;
-    private float _madeRoomAt;
-    private bool _isResting;
-    private SidescrollerObstacle? _restedFor;
+    private readonly RunUp _runUp = new();
+    private SidescrollerObstacle? _runUpFor;
+    private readonly RestRule _rest = new();
     private Fork? _comparedFork;
     private bool _comparedAlternate;
     private PathAdvantage _pathAdvantage;
 
-    /// <summary>Why RequiredGait asks for its pace.</summary>
-    private string _reason = "";
+    /// <summary>The last jump the horse took, to explain it if the fence falls.</summary>
+    private sealed record Attempt(SidescrollerObstacle Obstacle, int Number, float Place, float Offset, Gait Gait, float Strength);
+
+    /// <summary>The default value stands for no hint.</summary>
+    /// <param name="IsEarly">The key is not due yet.</param>
+    /// <param name="Holds">The key keeps the pace against the horse's own change.</param>
+    private readonly record struct PaceHint(PaceKey Key, Gait Target = Gait.NONE, string? Reason = null, bool IsEarly = false, bool Holds = false);
 
     private Hint _faster = null!;
     private Hint _slower = null!;
@@ -112,6 +127,7 @@ public sealed class RidePrompts : MonoBehaviour
         }
 
         _timing = new ObstacleTiming(_ride.horse);
+        _schedule = new PaceSchedule(ValueLibrary.i.gaitSpeeds);
         var game = DataManager.i;
         var horse = _ride.horse.Data;
         var layout = new CourseLayout(
@@ -123,7 +139,8 @@ public sealed class RidePrompts : MonoBehaviour
         );
         _plan = new RidePlan(layout, horse);
         _length = layout.Length;
-        _jumpMap = layout.MapJumps(PlacesOfStandingJumps(onSections: false));
+        _jumpMap = layout.MapJumps(PlacesOfRolledJumps());
+        _plannedJumps = layout.DescribeJumps(horse.GetStrength(true), withRolled: false);
         if (Plugin.RideLog.Value)
             _log = new RideLog(_ride, _plan);
         _forecast = new Forecast(_tutorial.hintFaster, _ride);
@@ -150,37 +167,46 @@ public sealed class RidePrompts : MonoBehaviour
         if (Keyboard.current?[Plugin.HelpKey.Value].wasPressedThisFrame == true)
             ChangeHelp();
 
+        LookAhead();
         var next = NextObstacle();
+        if (_ride.inputRidingJump.action.WasPressedThisFrame())
+            _jumpPressedAt = Time.time;
         // The game also marks a refusing horse as jumping.
         var jumped = _ride.isJumping && !_wasJumping && !_ride.isFalling && _ride.currentGait >= Gait.WALK ? next : null;
         if (_wasJumping && !_ride.isJumping)
-            _slowerHintsFrom = Time.time + ClearanceSeconds;
+            _slowerHintsFrom = Time.time + PaceSchedule.ClearanceSeconds;
         _wasJumping = _ride.isJumping;
         if (jumped != null)
         {
             _jumpedOver = jumped;
             next = NextObstacle();
             var seconds = -_timing.DistanceToTakeOff(jumped, _ride.currentGait) / _ride.movementSpeed;
-            _timings.Add(seconds, _ride.currentGait);
+            _timings.Add(seconds, JumpWindow.For(jumped.name, (Pace)(int)_ride.currentGait));
             _log?.AddJump(jumped, seconds);
+            var place = PlaceOf(jumped);
+            _jumpedAt = Time.time;
+            _attempt = new Attempt(jumped, NumberOf(place), place, seconds, _ride.currentGait, _strengthBefore);
         }
+        NoteMistakes(next);
+        _gaitBefore = _ride.currentGait;
+        _strengthBefore = _ride.currentStrength;
 
         _log?.Update();
         if (Ending != null)
             _log?.Close(Ending);
         var canAct = Plugin.Help.Value != HelpLevel.Off && !_ride.isPaused && !_ride.courseFinished && _ride.allowPlayerInput && !_ride.isJumping && !_ride.isFalling;
         var obstacle = canAct ? next : null;
+        _changes = _ride.courseFinished ? new List<PaceChange>() : ScheduleChanges(next);
         var progress = 0f;
         // In a combination the next jump comes right after the landing, so its hint starts in the air.
         var inTheAir = _ride.isJumping && !_ride.isFalling && !_ride.isPaused && !_ride.courseFinished && Plugin.Help.Value != HelpLevel.Off;
-        ShowAction(
-            canAct ? ChooseAction(obstacle, out progress)
-                : inTheAir && IsJumpNear(next, out progress) ? Action.Jump
-                : Action.None,
-            progress
-        );
-        var pace = canAct && Plugin.Help.Value == HelpLevel.Full && Time.time >= PaceChangeDue ? ChoosePace(obstacle) : default;
+        var action = canAct ? ChooseAction(obstacle, out progress)
+            : inTheAir && IsJumpNear(next, out progress) ? Action.Jump
+            : Action.None;
+        // One thing at a time: right before a jump only the jump counts, and praise can wait.
+        var pace = Steady(canAct && action != Action.Jump && Plugin.Help.Value == HelpLevel.Full ? ChoosePace(obstacle) : default);
         ShowPace(pace);
+        ShowAction(action == Action.Praise && pace.Key != PaceKey.None ? Action.None : action, progress);
 
         // The tip after the ride and the message about the help level use the same corner.
         ShowTrackAhead();
@@ -191,7 +217,7 @@ public sealed class RidePrompts : MonoBehaviour
         }
         else if (_ride.courseFinished || Plugin.Help.Value != HelpLevel.Full || !Plugin.Forecast.Value)
         {
-            _forecast.ShowOnly(_ride.courseFinished && Plugin.Help.Value != HelpLevel.Off ? _timings.Tip() : "");
+            _forecast.ShowOnly(_ride.courseFinished && Plugin.Help.Value != HelpLevel.Off ? Review() : "");
         }
         else
         {
@@ -233,6 +259,115 @@ public sealed class RidePrompts : MonoBehaviour
         _log?.Event("help", Plugin.Help.Value.ToString());
     }
 
+    /// <summary>Finds the reason for a jump that has just gone wrong and marks it on the track bar.</summary>
+    /// <param name="next">The jump in front of the horse, which it has refused if a refusal was counted.</param>
+    [HideFromIl2Cpp]
+    private void NoteMistakes(SidescrollerObstacle? next)
+    {
+        var failures = _ride.knocks.Count + _ride.falls.Count;
+        if (failures > _failures)
+        {
+            if (_attempt is { } jump && (_ride.isJumping || Time.time < _jumpedAt + LongestJumpSeconds))
+                AddMistake(jump.Number, jump.Place, Explain(jump, refused: false, keyPressed: true));
+            else if (_nextBefore != null)
+                AddMistakeWithoutJump(_nextBefore, keyPressed: false);
+        }
+        _failures = failures;
+
+        if (_ride.refusals.Count > _refusals)
+        {
+            _runUp.Reset();
+            if (next != null)
+                AddMistakeWithoutJump(next, keyPressed: Time.time - _jumpPressedAt < 0.3f);
+        }
+        _refusals = _ride.refusals.Count;
+        _nextBefore = next;
+    }
+
+    /// <summary>The horse refused the obstacle or ran into it.</summary>
+    [HideFromIl2Cpp]
+    private void AddMistakeWithoutJump(SidescrollerObstacle obstacle, bool keyPressed)
+    {
+        var place = PlaceOf(obstacle);
+        var attempt = new Attempt(obstacle, NumberOf(place), place, 0f, _gaitBefore, _strengthBefore);
+        AddMistake(attempt.Number, place, Explain(attempt, refused: true, keyPressed));
+    }
+
+    [HideFromIl2Cpp]
+    private void AddMistake(int number, float place, string reason)
+    {
+        if (!_mistakes.Add(number, reason))
+            return;
+        _log?.Event("mistake", $"{number} {reason}");
+        if (Plugin.ComingUp.Value && Plugin.Help.Value != HelpLevel.Off)
+            _trackAhead.ShowMistake(place, _length);
+    }
+
+    /// <summary>Counts the jumps of the ride. A second try at the same jump keeps its number.</summary>
+    [HideFromIl2Cpp]
+    private int NumberOf(float place)
+    {
+        if (Math.Abs(place - _lastJumpPlace) > 1f)
+            _jumpNumber++;
+        _lastJumpPlace = place;
+        return _jumpNumber;
+    }
+
+    [HideFromIl2Cpp]
+    private string Explain(Attempt jump, bool refused, bool keyPressed)
+    {
+        var (obstacle, gait, strength) = (jump.Obstacle, jump.Gait, jump.Strength);
+        var window = JumpWindow.For(obstacle.name, (Pace)(int)gait);
+        var cost = JumpLimits.Cost(obstacle, gait, strength);
+        var attempt = new JumpAttempt(
+            refused,
+            keyPressed,
+            jump.Offset,
+            window.Earliest,
+            window.Latest,
+            ClearsNow: strength >= cost && JumpLimits.CanClear(obstacle, gait, strength),
+            ClearsWhenStrong: JumpLimits.CanClear(obstacle, gait, 100f),
+            Confident: _ride.horse.Data.trust >= 33
+        );
+        return attempt.Problem switch
+        {
+            JumpProblem.TooEarly => Texts.Early(-jump.Offset),
+            JumpProblem.TooLate => Texts.Late(jump.Offset),
+            JumpProblem.TooWeak => Texts.TooWeakForJump(Mathf.FloorToInt(strength), Mathf.CeilToInt(Math.Max(cost, JumpLimits.StrengthNeeded(obstacle, gait)))),
+            JumpProblem.WrongPace => Texts.BetterPace(Lang.ge(BestGait(obstacle))),
+            JumpProblem.KeyNotPressed => Texts.KeyNotPressed,
+            JumpProblem.LowConfidence => Texts.LowConfidence,
+            _ => Texts.ReasonUnclear,
+        };
+    }
+
+    /// <summary>The first pace at which a strong horse clears the obstacle. Canter jumps highest.</summary>
+    [HideFromIl2Cpp]
+    private static Gait BestGait(SidescrollerObstacle obstacle)
+    {
+        foreach (var gait in obstacle.preferredGaits)
+        {
+            if (JumpLimits.CanClear(obstacle, gait, 100f))
+                return gait;
+        }
+        return Gait.CANTER;
+    }
+
+    /// <summary>What to show after the ride: the jumps that went wrong, or a tip about the timing.</summary>
+    [HideFromIl2Cpp]
+    private string Review()
+    {
+        if (_mistakes.Count == 0)
+            return _timings.Tip();
+        var (shown, more) = _mistakes.Summary();
+        var lines = new List<string> { Texts.CleanJumps(_jumpNumber - _mistakes.Count, _jumpNumber) };
+        foreach (var (jump, reason) in shown)
+            lines.Add(Texts.Mistake(jump, reason));
+        if (more > 0)
+            lines.Add(Texts.MoreMistakes(more));
+        return string.Join("\n", lines);
+    }
+
     private enum Action
     {
         None,
@@ -255,7 +390,9 @@ public sealed class RidePrompts : MonoBehaviour
         progress = 1f;
         var horse = _ride.horse;
 
-        if (IsJumpNear(obstacle, out var jumpProgress))
+        // A horse without the strength for the jump has to stop first, so that hint takes the place of this one.
+        var mustStop = Plugin.Pace.Value && Plugin.Help.Value == HelpLevel.Full && _changes.Count > 0 && _changes[0] is { Reason: PaceReason.RestBeforeJump, Distance: <= 0f };
+        if (!mustStop && IsJumpNear(obstacle, out var jumpProgress))
         {
             progress = jumpProgress;
             return Action.Jump;
@@ -298,9 +435,9 @@ public sealed class RidePrompts : MonoBehaviour
         if (!Plugin.Jumps.Value || obstacle == null || _ride.currentGait < Gait.WALK || DataManager.i.settings.autoJump)
             return false;
         var seconds = _timing!.DistanceToTakeOff(obstacle, _ride.currentGait) / _ride.movementSpeed;
-        var cue = -JumpWindow.For(_ride.currentGait).Cue;
-        progress = 1f - Mathf.Max(0f, seconds - cue) / (JumpLeadSeconds - cue);
-        return seconds < JumpLeadSeconds;
+        var cue = -JumpWindow.For(obstacle.name, (Pace)(int)_ride.currentGait).Cue;
+        progress = 1f - Mathf.Max(0f, seconds - cue) / (HintLeadSeconds - cue);
+        return seconds < HintLeadSeconds;
     }
 
     /// <summary>
@@ -317,69 +454,157 @@ public sealed class RidePrompts : MonoBehaviour
         }
 
         var travelled = _ride.normalizedProgress * _length;
-        if (Time.time >= _nextLookAhead)
-        {
-            _nextLookAhead = Time.time + 0.25f;
-            _jumpsAhead = _jumpMap.Ahead(travelled, PlacesOfStandingJumps(onSections: true), EndOfTrack());
-            _trackAhead.ShowJumps(_jumpsAhead, _length);
-        }
+        _trackAhead.ShowJumps(_jumpsAhead, _length);
         if (Time.time < _messageUntil)
         {
             _trackAhead.HideStrip();
             return;
         }
 
-        var gait = _ride.currentGait >= Gait.WALK ? _ride.currentGait : Gait.TROT;
-        var speed = _ride.movementSpeed > 0f ? _ride.movementSpeed : ValueLibrary.i.gaitSpeeds[(int)gait];
-        var cue = JumpWindow.For(gait).Cue;
+        var gait = RidingGait();
+        var speed = RidingSpeed();
         var jumps = new List<float>();
-        var paces = new List<(float, string)>();
-        var wanted = gait;
         var farthest = travelled;
         for (var obstacle = NextObstacle(); obstacle != null; obstacle = FollowingWithin(TrackAhead.Seconds * speed, obstacle))
         {
-            var distance = _timing!.DistanceToTakeOff(obstacle, gait);
             farthest = PlaceOf(obstacle);
-            var seconds = distance / speed + cue;
+            var seconds = _timing!.DistanceToTakeOff(obstacle, gait) / speed + JumpWindow.For(obstacle.name, (Pace)(int)gait).Cue;
             if (seconds > TrackAhead.Seconds)
                 break;
             jumps.Add(seconds);
-            if (Plugin.Help.Value != HelpLevel.Full || !Plugin.Pace.Value || _ride.selectedCourse.isEquitation)
-                continue;
-            var suited = NearestSuitedGait(obstacle, FollowingWithin(NoTimeForPaceChange, obstacle), wanted);
-            if (suited == Gait.NONE || suited == wanted)
-                continue;
-            paces.Add(((distance - PaceLead(suited)) / speed, Lang.ge(suited)));
-            wanted = suited;
         }
         // The game builds the track a little ahead of the horse. Jumps beyond that come from the map.
         foreach (var place in _jumpsAhead)
         {
-            var seconds = (place - travelled - UsualTakeOffDistance) / speed + cue;
+            var seconds = (place - travelled - UsualTakeOffDistance) / speed + JumpWindow.For("", (Pace)(int)gait).Cue;
             if (place > farthest + 1f && seconds < TrackAhead.Seconds)
                 jumps.Add(seconds);
         }
+
+        var paces = new List<(float, string, bool)>();
+        if (Plugin.Help.Value == HelpLevel.Full && Plugin.Pace.Value && (_ride.currentGait >= Gait.WALK || !_rest.IsResting))
+        {
+            var from = (Pace)(int)gait;
+            foreach (var change in _changes)
+            {
+                paces.Add((change.Distance / speed, Lang.ge((Gait)(int)change.Pace), change.Pace > from));
+                from = change.Pace;
+            }
+        }
         _trackAhead.ShowStrip(jumps, paces);
     }
+
+    /// <summary>The pace and speed to plan with. A horse that has not set off yet is about to trot.</summary>
+    [HideFromIl2Cpp]
+    private Gait RidingGait() => _ride.currentGait >= Gait.WALK ? _ride.currentGait : Gait.TROT;
+
+    [HideFromIl2Cpp]
+    private float RidingSpeed() => _ride.movementSpeed > 0f ? _ride.movementSpeed : ValueLibrary.i.gaitSpeeds[(int)RidingGait()];
+
+    /// <summary>The changes of pace that the plan, the jumps and the gates ask for, nearest first.</summary>
+    [HideFromIl2Cpp]
+    private List<PaceChange> ScheduleChanges(SidescrollerObstacle? next)
+    {
+        if (_ride.selectedCourse.isEquitation)
+            return ScheduleGates();
+
+        var gait = RidingGait();
+        var current = (Pace)(int)gait;
+        var speed = RidingSpeed();
+        var secondsPerChange = SecondsPerChange();
+        var start = _ride.isJumping ? LandingDistance : 0f;
+        var slowerStart = _ride.isJumping
+            ? LandingDistance + PaceSchedule.ClearanceSeconds * speed
+            : Math.Max(0f, _slowerHintsFrom - Time.time) * speed;
+        var needs = new List<PaceNeed>();
+        for (var obstacle = next; obstacle != null; obstacle = FollowingWithin(ScheduleDistance, obstacle))
+        {
+            var distance = _timing!.DistanceToTakeOff(obstacle, gait);
+            if (distance > ScheduleDistance)
+                break;
+            if (obstacle == next && ShouldRest(obstacle) && _schedule.CanStop(current, distance, slowerStart, secondsPerChange))
+                needs.Add(new PaceNeed(distance, new[] { Pace.Stand }, PaceReason.RestBeforeJump, 0f, JumpLimits.Describe(obstacle, 0f, _ride.currentMaxStrength, Pace.Trot).Suited[0]));
+            else if (distance > 0f)
+                needs.Add(new PaceNeed(distance, SuitedPaces(obstacle), PaceReason.ForJump, PaceSchedule.JumpPassage));
+        }
+        foreach (var gate in _ride.currentCourseGaitGates)
+        {
+            var distance = gate.transform.position.x - _timing!.HorseFront;
+            if (distance > 0f && distance < ScheduleDistance)
+                needs.Add(new PaceNeed(distance, new[] { (Pace)(int)gate.requiredGait }, PaceReason.ForGate, 0f));
+        }
+        needs.Sort((a, b) => a.Distance.CompareTo(b.Distance));
+
+        Pace? cruise = _plan.Target == Gait.NONE ? null : (Pace)(int)_plan.Target;
+        var urgent = PaceNotice.IsUrgent(_ride.currentStrength, current, _ride.horse.Data.GetEndurance(true));
+        var notice = _notice.SecondsUntil(cruise, current, Time.time, urgent) * speed;
+        return _schedule.Changes(current, cruise, notice, secondsPerChange, start, slowerStart, needs);
+    }
+
+    /// <summary>In a Caprilli test each gate sets the pace to hold until the next one.</summary>
+    [HideFromIl2Cpp]
+    private List<PaceChange> ScheduleGates()
+    {
+        var gates = new List<(float Distance, Pace Pace)>();
+        foreach (var gate in _ride.currentCourseGaitGates)
+            gates.Add((gate.transform.position.x - _ride.horse.transform.position.x - RidingSpeed() * (PaceChangeDelay(_ride) + 0.2f), (Pace)(int)gate.requiredGait));
+        gates.Sort((a, b) => a.Distance.CompareTo(b.Distance));
+
+        var changes = new List<PaceChange>();
+        var pace = (Pace)(int)RidingGait();
+        for (var i = 0; i < gates.Count; i++)
+        {
+            // Of the gates behind the horse only the last one counts.
+            if (gates[i].Pace == pace || i + 1 < gates.Count && gates[i + 1].Distance <= 0f)
+                continue;
+            changes.Add(new PaceChange(Math.Max(0f, gates[i].Distance), gates[i].Pace, PaceReason.ForGate));
+            pace = gates[i].Pace;
+        }
+        return changes;
+    }
+
+    /// <summary>
+    /// The paces at which the horse can clear an obstacle with the strength it has. When none does,
+    /// canter jumps highest. Empty when the pace makes no difference.
+    /// </summary>
+    [HideFromIl2Cpp]
+    private List<Pace> SuitedPaces(SidescrollerObstacle obstacle)
+    {
+        var following = FollowingWithin(NoTimeForPaceChange, obstacle);
+        var suited = new List<Pace>();
+        var suitedForBoth = new List<Pace>();
+        for (var gait = Gait.WALK; gait <= Gait.GALLOP; gait++)
+        {
+            if (!Suits(obstacle, gait))
+                continue;
+            suited.Add((Pace)(int)gait);
+            if (following != null && Suits(following, gait))
+                suitedForBoth.Add((Pace)(int)gait);
+        }
+        // The pace for the first jump of a combination has to do for the second as well, if one can.
+        if (suitedForBoth.Count > 0)
+            return suitedForBoth;
+        if (suited.Count == 0 && _ride.currentStrength > JumpLimits.Cost(obstacle, Gait.CANTER, _ride.currentStrength) + 6f)
+            suited.Add(Pace.Canter);
+        return suited;
+    }
+
+    /// <summary>A horse with little confidence needs several presses for one change of pace.</summary>
+    [HideFromIl2Cpp]
+    private float SecondsPerChange() => SecondsPerPace + SecondsPerPress * (Math.Max(1, _ride.numTapsRequiredForGaitChange) - 1);
 
     /// <summary>Metres from the start of the ride.</summary>
     [HideFromIl2Cpp]
     private float PlaceOf(Component thing) => _ride.normalizedProgress * _length + thing.transform.position.x - _ride.horse.transform.position.x;
 
-    /// <param name="onSections">
-    /// Only the jumps that belong to a section of the track and stand on the player's path, or only
-    /// the ones the game places on their own.
-    /// </param>
+    /// <summary>Before the start, the jumps of a rolled course, which belong to no section of the track.</summary>
     [HideFromIl2Cpp]
-    private List<float> PlacesOfStandingJumps(bool onSections)
+    private List<float> PlacesOfRolledJumps()
     {
         var places = new List<float>();
         foreach (var obstacle in _ride.currentCourseObstacles)
         {
-            if (obstacle == null)
-                continue;
-            var section = obstacle.GetComponentInParent<SidescrollerGroundElement>();
-            if (section != null == onSections && (section == null || TrackPath.Contains(section, alternate: false, obstacle)))
+            if (obstacle != null && obstacle.GetComponentInParent<SidescrollerGroundElement>() == null)
                 places.Add(PlaceOf(obstacle));
         }
         return places;
@@ -397,54 +622,143 @@ public sealed class RidePrompts : MonoBehaviour
     }
 
     [HideFromIl2Cpp]
-    private (PaceKey Key, Gait Target, string Reason) ChoosePace(SidescrollerObstacle? obstacle)
+    private PaceHint ChoosePace(SidescrollerObstacle? obstacle)
     {
         var gait = _ride.currentGait;
+        if (Plugin.ScaryThings.Value && ChooseScaryPace(gait) is { } scary)
+            return scary;
+
+        var isResting = obstacle != null && _rest.IsResting && _ride.timestampCourseStart > 0f;
+        if (Plugin.Pace.Value && !(isResting && gait <= Gait.STAND) && ChooseRunUp(obstacle) is { } runUp)
+            return runUp;
 
         // The key against the horse's own pace change cancels it.
         if (
             Plugin.PaceWarnings.Value
+            && gait >= Gait.WALK
             && _ride.showedGaitChangeWarning
             && !_ride.isExplosive
             && Time.time < _ride.timestampNextUnplannedGaitChange
+            && !IsWelcome(_ride.unplannedGaitChangeFaster ? gait + 1 : gait - 1)
         )
-            return (_ride.unplannedGaitChangeFaster ? PaceKey.Slower : PaceKey.Faster, Gait.NONE, Texts.KeepPace);
-
-        if (Plugin.ScaryThings.Value && ChooseScaryPace(gait) is { } scary)
-            return scary;
+            return _ride.unplannedGaitChangeFaster
+                ? new PaceHint(PaceKey.Slower, Reason: Texts.WantsFaster, Holds: true)
+                : new PaceHint(PaceKey.Faster, Reason: Texts.WantsSlower, Holds: true);
 
         if (!Plugin.Pace.Value)
             return default;
 
-        if (obstacle != null)
+        if (gait <= Gait.STAND)
         {
-            var distance = _timing!.DistanceToTakeOff(obstacle, Gait.CANTER);
-            // Too close to pick up speed, usually after a refusal.
-            if (gait <= Gait.STAND && distance < RunUpDistance && CanBackUpFrom(obstacle, distance))
-                return (PaceKey.BackUp, Gait.NONE, Texts.MakeRoom);
+            if (isResting)
+                return default;
+            // One hint from standing up to the first pace that the schedule wants.
+            var first = _changes.Count > 0 && _changes[0].Distance <= 0f && _changes[0].Pace > Pace.Trot ? _changes[0].Pace : Pace.Trot;
+            return new PaceHint(PaceKey.Faster, (Gait)(int)Reachable(first));
         }
 
-        if (gait == Gait.BACK_UP || gait == Gait.STAND)
-            return obstacle != null && RequiredGait(obstacle) == Gait.STAND && _ride.timestampCourseStart > 0f ? default : (PaceKey.Faster, Gait.NONE, "");
+        if (_changes.Count == 0)
+            return default;
+        var change = _changes[0];
+        var seconds = change.Distance / RidingSpeed();
+        var target = (Gait)(int)Reachable(change.Pace);
+        if (seconds > PaceLeadSeconds || target == gait || TakesLastStepItself(target))
+            return default;
+        return new PaceHint(target > gait ? PaceKey.Faster : PaceKey.Slower, target, Describe(change.Reason), IsEarly: seconds > 0f);
+    }
 
-        var required = RequiredGait(obstacle);
-        return required < gait && Time.time < _slowerHintsFrom ? default : ToPace(gait, required, _reason);
+    /// <summary>Near a scary thing the game limits the pace, and a hint for more would never go away.</summary>
+    [HideFromIl2Cpp]
+    private Pace Reachable(Pace pace) => (Pace)Math.Min((int)pace, Math.Max((int)Pace.Walk, (int)_ride.maxGait));
+
+    /// <summary>
+    /// Whether the horse is about to change to the wanted pace by itself. A key press would then add a
+    /// second step.
+    /// </summary>
+    [HideFromIl2Cpp]
+    private bool TakesLastStepItself(Gait target) =>
+        _ride.showedGaitChangeWarning
+        && !_ride.isExplosive
+        && Time.time < _ride.timestampNextUnplannedGaitChange
+        && target == (_ride.unplannedGaitChangeFaster ? _ride.currentGait + 1 : _ride.currentGait - 1);
+
+    /// <summary>Whether the pace the horse is about to choose by itself is as good as the one it has.</summary>
+    [HideFromIl2Cpp]
+    private bool IsWelcome(Gait gait)
+    {
+        if (gait < Gait.WALK || _ride.selectedCourse.isEquitation)
+            return false;
+        if (_changes.Count > 0 && _changes[0].Distance <= 0f)
+            return _changes[0].Pace == (Pace)(int)gait;
+        if (_plan.Target != Gait.NONE)
+            return _plan.Target == gait;
+        var next = NextObstacle();
+        return next == null || Suits(next, gait);
     }
 
     /// <summary>
-    /// Another obstacle behind the horse can block its way back. When backing up has not made room for
-    /// a while, the horse has to go with the run-up it has.
+    /// Keeps the hint still: it appears only once it has been wanted for a moment, keeps its words
+    /// while the same pace is wanted, and stays until the horse has nearly reached that pace.
     /// </summary>
     [HideFromIl2Cpp]
-    private bool CanBackUpFrom(SidescrollerObstacle obstacle, float distance)
+    private PaceHint Steady(PaceHint hint)
     {
-        if (_backingUpFrom != obstacle || distance > _mostRoom + 0.1f)
+        // The key has been pressed, and the horse is about to take the last step.
+        var isLastStep = hint.Target == Gait.NONE ? hint.Key != PaceKey.BackUp : Math.Abs(hint.Target - _ride.currentGait) <= 1;
+        if (Time.time < PaceChangeDue && isLastStep)
+            hint = default;
+
+        if (hint.Key != _steady.Key || hint.Target != _steady.Target || hint.Holds != _steady.Holds)
         {
-            _backingUpFrom = obstacle;
-            _mostRoom = distance;
-            _madeRoomAt = Time.time;
+            _steady = hint;
+            _steadySince = Time.time;
+            _steadyPresses = _ride.numTapsRequiredForGaitChange;
         }
-        return Time.time < _madeRoomAt + BlockedSeconds;
+        return Time.time >= _steadySince + SteadySeconds ? _steady : default;
+    }
+
+    [HideFromIl2Cpp]
+    private static string Describe(PaceReason reason) =>
+        reason switch
+        {
+            PaceReason.SaveTime => Texts.SaveTime,
+            PaceReason.SaveStrength => Texts.SaveStrength,
+            PaceReason.ForGate => Texts.ForGate,
+            PaceReason.RestBeforeJump => Texts.RestBeforeJump,
+            _ => Texts.ForJump,
+        };
+
+    /// <summary>What the horse has to do when it stands too close to a jump, or null when it does not.</summary>
+    [HideFromIl2Cpp]
+    private PaceHint? ChooseRunUp(SidescrollerObstacle? obstacle)
+    {
+        if (obstacle != _runUpFor)
+        {
+            _runUpFor = obstacle;
+            _runUp.Reset();
+        }
+        if (obstacle == null || _ride.selectedCourse.isEquitation)
+            return null;
+
+        // Among the paces that suit the jump, the slowest needs the least room.
+        var target = Pace.Trot;
+        foreach (var pace in SuitedPaces(obstacle))
+        {
+            if (pace < Pace.Trot)
+                continue;
+            target = pace;
+            break;
+        }
+        target = Reachable(target);
+        var room = _timing!.DistanceToTakeOff(obstacle, (Gait)(int)target);
+        var step = _runUp.Update(room, _schedule.Lead(Pace.Stand, target, SecondsPerChange()), (Pace)(int)_ride.currentGait, target, Time.time);
+        return step switch
+        {
+            RunUp.Step.BackUp => new PaceHint(PaceKey.BackUp, Reason: Texts.MakeRoom),
+            RunUp.Step.SpeedUp => new PaceHint(PaceKey.Faster, (Gait)(int)target, Texts.ForJump),
+            RunUp.Step.Approach => default(PaceHint),
+            _ => null,
+        };
     }
 
     /// <summary>
@@ -453,200 +767,62 @@ public sealed class RidePrompts : MonoBehaviour
     /// praise there, because praise no longer helps once it is worried.
     /// </summary>
     [HideFromIl2Cpp]
-    private (PaceKey, Gait, string)? ChooseScaryPace(Gait gait)
+    private PaceHint? ChooseScaryPace(Gait gait)
     {
         var thing = _ride.horse.currentlyScaryThing;
         if (thing == null || !thing.isActive || thing.area is not (Area.Notice or Area.Worry or Area.Overwhelming))
             return null;
 
         if (Fright.PanicDistance(thing, _ride.horse.Data.trust) <= 0f)
-            return gait < Gait.WALK ? (PaceKey.Faster, Gait.NONE, Texts.WalkPast) : (PaceKey.None, Gait.NONE, "");
+            return gait < Gait.WALK ? new PaceHint(PaceKey.Faster, Reason: Texts.WalkPast) : default(PaceHint);
         if (thing.area != Area.Notice)
-            return (PaceKey.BackUp, Gait.NONE, Texts.TooClose);
+            return new PaceHint(PaceKey.BackUp, Reason: Texts.TooClose);
 
         var distance = thing.transform.position.x - thing.thresholdWorry - _ride.horse.transform.position.x;
         if (gait > Gait.STAND)
-            return distance < 1f ? (PaceKey.Slower, Gait.NONE, Texts.StopBeforeWorried) : null;
+            return distance < 1f ? new PaceHint(PaceKey.Slower, Reason: Texts.StopBeforeWorried) : null;
         // Stand still until praise has calmed the horse.
-        return _ride.horse.mood == Mood.CURIOUS ? (PaceKey.None, Gait.NONE, "") : null;
-    }
-
-    [HideFromIl2Cpp]
-    private Gait RequiredGait(SidescrollerObstacle? obstacle)
-    {
-        if (_ride.selectedCourse.isEquitation)
-        {
-            _reason = Texts.ForGate;
-            return EquitationGait();
-        }
-
-        var nearest = float.PositiveInfinity;
-        var required = Gait.NONE;
-        foreach (var gate in _ride.currentCourseGaitGates)
-        {
-            var distanceToGate = gate.transform.position.x - _timing!.HorseFront;
-            if (distanceToGate <= 0f || distanceToGate >= Math.Min(nearest, PaceLead(gate.requiredGait)))
-                continue;
-            nearest = distanceToGate;
-            required = gate.requiredGait;
-        }
-
-        if (required != Gait.NONE)
-        {
-            _reason = Texts.ForGate;
-            return required;
-        }
-
-        required = _plan.Target;
-        _reason = required < _ride.currentGait ? Texts.SaveStrength : Texts.SaveTime;
-        if (obstacle == null)
-            return required;
-
-        var distance = _timing!.DistanceToTakeOff(obstacle, _ride.currentGait);
-        // A pace change this late would only spoil the take-off.
-        if (_ride.currentGait >= Gait.WALK && distance < _ride.movementSpeed * (PaceChangeDelay(_ride) + 0.3f))
-            return Gait.NONE;
-        var gait = GaitForObstacle(obstacle, required == Gait.NONE ? _ride.currentGait : required);
-        // A horse that stands to rest never comes closer to the take-off.
-        var keepsResting = gait == Gait.STAND && _ride.currentGait <= Gait.STAND;
-        var lead = PaceLead(gait);
-        if (distance >= lead && !keepsResting)
-        {
-            var sprint = (distance - lead) / Math.Max(1f, _ride.movementSpeed);
-            var isShortSprint = required > _ride.currentGait && gait < required && sprint < WorthwhileStretchSeconds;
-            return !isShortSprint ? required
-                : gait > _ride.currentGait ? gait
-                : Gait.NONE;
-        }
-        // Close to the obstacle only a pace that the jump needs is worth a change, or one quick step up.
-        if (gait == required && gait == _ride.currentGait + 1 && distance >= QuickStepLead(gait))
-            return gait;
-        if (gait != Gait.STAND && GaitForObstacle(obstacle, _ride.currentGait) == _ride.currentGait)
-            return Gait.NONE;
-        _reason = gait == Gait.STAND ? Texts.RestBeforeJump : Texts.ForJump;
-        return gait;
-    }
-
-    /// <summary>The distance before an obstacle or a gate at which the hint about its pace appears.</summary>
-    [HideFromIl2Cpp]
-    private float PaceLead(Gait required)
-    {
-        var distance = ReactionSeconds * Math.Max(0f, _ride.movementSpeed) + DistanceToReach(_ride.currentGait, required);
-        // A horse that rests needs room for a new run-up.
-        return required == Gait.STAND ? distance + DistanceToReach(Gait.STAND, Gait.CANTER) : distance;
-    }
-
-    /// <summary>The least distance for one faster pace right after a landing, when the rider is alert.</summary>
-    [HideFromIl2Cpp]
-    private float QuickStepLead(Gait faster) => 0.4f * _ride.movementSpeed + ValueLibrary.i.gaitSpeeds[(int)faster];
-
-    [HideFromIl2Cpp]
-    private static float DistanceToReach(Gait from, Gait to)
-    {
-        var speeds = ValueLibrary.i.gaitSpeeds;
-        var distance = SettleSeconds * speeds[(int)to];
-        for (var gait = from; gait != to; )
-        {
-            gait += Math.Sign(to - gait);
-            distance += SecondsPerPace * speeds[(int)gait];
-        }
-        return distance;
+        return _ride.horse.mood == Mood.CURIOUS ? default(PaceHint) : null;
     }
 
     /// <summary>The pace changes a moment after the key press, later for a horse with less confidence.</summary>
     internal static float PaceChangeDelay(Sidescroller ride) => (100f - ride.horse.Data.trust) / 200f;
 
-    /// <summary>In a Caprilli test each gate sets the pace to hold until the next one.</summary>
-    [HideFromIl2Cpp]
-    private Gait EquitationGait()
-    {
-        var horse = _ride.horse.transform.position.x;
-        var reach = horse + _ride.movementSpeed * (PaceChangeDelay(_ride) + 0.2f);
-        var latest = float.NegativeInfinity;
-        var required = Gait.NONE;
-        foreach (var gate in _ride.currentCourseGaitGates)
-        {
-            var x = gate.transform.position.x;
-            if (x > reach || x <= latest)
-                continue;
-            latest = x;
-            required = gate.requiredGait;
-        }
-        return required;
-    }
-
-    /// <summary>
-    /// The pace closest to the wanted one that suits the obstacle and that the horse has the strength
-    /// for. When it can clear the obstacle at no pace, canter jumps highest.
-    /// </summary>
-    [HideFromIl2Cpp]
-    private Gait GaitForObstacle(SidescrollerObstacle obstacle, Gait wanted)
-    {
-        var strength = _ride.currentStrength;
-        var cost = JumpLimits.Cost(obstacle, Gait.CANTER, strength);
-        // The horse refuses a jump that costs more strength than it has left.
-        if (strength < cost + 2f || ShouldRest(obstacle))
-            return Gait.STAND;
-
-        // The pace for the first jump of a combination has to do for the second as well, if one can.
-        var nearest = NearestSuitedGait(obstacle, FollowingWithin(NoTimeForPaceChange, obstacle), wanted);
-        if (nearest == Gait.NONE)
-            nearest = NearestSuitedGait(obstacle, null, wanted);
-        return nearest != Gait.NONE ? nearest : strength > cost + 6f ? Gait.CANTER : wanted;
-    }
-
-    [HideFromIl2Cpp]
-    private Gait NearestSuitedGait(SidescrollerObstacle obstacle, SidescrollerObstacle? following, Gait wanted)
-    {
-        var nearest = Gait.NONE;
-        foreach (var gait in obstacle.preferredGaits)
-        {
-            if (!Suits(obstacle, gait) || following != null && !Suits(following, gait))
-                continue;
-            if (nearest == Gait.NONE || Math.Abs(gait - wanted) < Math.Abs(nearest - wanted))
-                nearest = gait;
-        }
-        return nearest;
-    }
-
     [HideFromIl2Cpp]
     private bool Suits(SidescrollerObstacle obstacle, Gait gait) =>
         (obstacle.preferredGaits.Length == 0 || obstacle.preferredGaits.Contains(gait)) && JumpLimits.CanClear(obstacle, gait, _ride.currentStrength);
 
-    /// <summary>
-    /// Whether to stand still until the horse has the strength to clear the obstacle. A knocked fence
-    /// costs as much as 16 seconds over the time limit of a competition.
-    /// </summary>
+    /// <summary>Whether to stand still until the horse has the strength for the obstacle and those in a row with it.</summary>
     [HideFromIl2Cpp]
-    private bool ShouldRest(SidescrollerObstacle obstacle)
+    private bool ShouldRest(SidescrollerObstacle next)
     {
-        if (_restedFor == obstacle)
-            return false;
-        var needed = StrengthNeededFrom(obstacle);
-        var strength = _ride.currentStrength;
-        var enough = Math.Min(needed + StrengthForApproach, _ride.currentMaxStrength);
-        var seconds = (enough - strength) / PaceModel.Rate(Pace.Stand, _ride.horse.Data.GetEndurance(true));
-        if (_isResting ? strength < enough : strength < needed && seconds < LongestRest && _plan.HasTimeFor(seconds))
-            return _isResting = true;
-        if (_isResting)
-            _restedFor = obstacle;
-        return _isResting = false;
-    }
-
-    /// <summary>The strength to clear an obstacle and the ones that follow it closely, as far as the horse can have it.</summary>
-    [HideFromIl2Cpp]
-    private float StrengthNeededFrom(SidescrollerObstacle first)
-    {
-        var needed = 0f;
-        var spent = 0f;
-        for (var obstacle = first; obstacle != null; obstacle = FollowingWithin(NoTimeToRest, obstacle))
+        var endurance = _ride.horse.Data.GetEndurance(true);
+        var riding = (Pace)(int)RidingGait();
+        var secondsPerChange = SecondsPerChange();
+        var jumps = new List<RestRule.Jump>();
+        for (var obstacle = next; obstacle != null; obstacle = FollowingWithin(ScheduleDistance, obstacle))
         {
-            var own = JumpLimits.StrengthNeeded(obstacle);
-            if (own + spent <= _ride.currentMaxStrength)
-                needed = Math.Max(needed, own + spent);
-            spent += JumpLimits.Cost(obstacle, Gait.CANTER, own);
+            jumps.Add(JumpLimits.Describe(obstacle, PlaceOf(obstacle), _ride.currentMaxStrength, riding));
         }
-        return needed;
+        // The game builds the track only a little ahead. Jumps of a row beyond that come from the map.
+        var seenTo = Math.Max(jumps[^1].Place + 1f, EndOfTrack());
+        foreach (var planned in _plannedJumps)
+        {
+            if (planned.Place > seenTo && planned.Place < jumps[0].Place + ScheduleDistance)
+                jumps.Add(planned);
+        }
+        var row = RestRule.StrengthForRow(
+            jumps,
+            endurance,
+            _ride.currentMaxStrength,
+            pace => _schedule.RoomToRest(pace, secondsPerChange),
+            ValueLibrary.i.gaitSpeeds
+        );
+        var wasResting = _rest.IsResting;
+        var isResting = _rest.Update(next.Pointer, _ride.currentStrength, _ride.currentMaxStrength, endurance, row, jumps[0].Suited[0], _plan.HasTimeFor);
+        if (isResting != wasResting)
+            _log?.Event("rest", FormattableString.Invariant($"{(isResting ? "wanted" : "done")} strength={_ride.currentStrength:F1} last={row.ToLast:F1} clear={row.ToClear:F1} jumps={jumps.Count}"));
+        return isResting;
     }
 
     [HideFromIl2Cpp]
@@ -654,27 +830,18 @@ public sealed class RidePrompts : MonoBehaviour
     {
         SidescrollerObstacle? following = null;
         var nearest = obstacle.transform.position.x + gap;
-        foreach (var candidate in _ride.currentCourseObstacles)
+        var from = obstacle.transform.position.x;
+        foreach (var candidate in _onPath)
         {
             if (candidate == null)
                 continue;
             var x = candidate.transform.position.x;
-            if (x <= obstacle.transform.position.x || x >= nearest || !IsOnPath(candidate))
+            if (x <= from || x >= nearest)
                 continue;
             nearest = x;
             following = candidate;
         }
         return following;
-    }
-
-    [HideFromIl2Cpp]
-    private (PaceKey, Gait, string) ToPace(Gait current, Gait required, string reason)
-    {
-        if (required == Gait.NONE || required == current)
-            return default;
-        if (required < current)
-            return (PaceKey.Slower, required, reason);
-        return _ride.maxGait > current ? (PaceKey.Faster, required, reason) : default;
     }
 
     /// <summary>The closest obstacle on the horse's path that it can still jump.</summary>
@@ -683,7 +850,7 @@ public sealed class RidePrompts : MonoBehaviour
     {
         SidescrollerObstacle? next = null;
         var nearest = float.PositiveInfinity;
-        foreach (var obstacle in _ride.currentCourseObstacles)
+        foreach (var obstacle in _onPath)
         {
             if (obstacle == null)
                 continue;
@@ -693,8 +860,6 @@ public sealed class RidePrompts : MonoBehaviour
             // Right after the take-off the horse is still in front of the obstacle it is jumping.
             if (_ride.isJumping && obstacle == _jumpedOver)
                 continue;
-            if (!IsOnPath(obstacle))
-                continue;
             if (_ride.currentGait >= Gait.WALK && _timing!.DistanceToRefusal(obstacle) < 0f)
                 continue;
             nearest = position.x;
@@ -703,12 +868,31 @@ public sealed class RidePrompts : MonoBehaviour
         return next;
     }
 
-    /// <summary>On a live track piece the chosen way is always the first one, because the game swaps the two.</summary>
+    /// <summary>
+    /// Finds the jumps on the player's path, on the track as it stands and on the map beyond it. On a
+    /// live track piece the chosen way is always the first one, because the game swaps the two.
+    /// </summary>
     [HideFromIl2Cpp]
-    private static bool IsOnPath(SidescrollerObstacle obstacle)
+    private void LookAhead()
     {
-        var element = obstacle.GetComponentInParent<SidescrollerGroundElement>();
-        return element == null || TrackPath.Contains(element, alternate: false, obstacle);
+        if (Time.time < _nextLookAhead || _ride.courseFinished)
+            return;
+        _nextLookAhead = Time.time + 0.25f;
+
+        _onPath.Clear();
+        var standing = new List<float>();
+        foreach (var obstacle in _ride.currentCourseObstacles)
+        {
+            if (obstacle == null)
+                continue;
+            var section = obstacle.GetComponentInParent<SidescrollerGroundElement>();
+            if (section != null && !TrackPath.Contains(section, alternate: false, obstacle))
+                continue;
+            _onPath.Add(obstacle);
+            if (section != null)
+                standing.Add(PlaceOf(obstacle));
+        }
+        _jumpsAhead = _jumpMap.Ahead(_ride.normalizedProgress * _length, standing, EndOfTrack());
     }
 
     /// <summary>Compares the two paths of the fork the horse has reached, while the player can still switch.</summary>
@@ -745,25 +929,28 @@ public sealed class RidePrompts : MonoBehaviour
     }
 
     [HideFromIl2Cpp]
-    private void ShowPace((PaceKey Key, Gait Target, string Reason) pace)
+    private void ShowPace(PaceHint pace)
     {
         var detail = pace.Target > Gait.STAND ? ": " + Lang.ge(pace.Target) : "";
-        if (!string.IsNullOrEmpty(pace.Reason))
+        if (_steadyPresses > 1 && !pace.Holds)
+            detail += $" ({_steadyPresses}x)";
+        if (pace.Reason != null)
             detail += Reason(pace.Reason);
-        Toggle(_faster, pace.Key == PaceKey.Faster, detail);
-        Toggle(_slower, pace.Key == PaceKey.Slower, detail);
+        var title = pace.Holds ? Texts.KeepPace : null;
+        Toggle(_faster, pace.Key == PaceKey.Faster, detail, title);
+        Toggle(_slower, pace.Key == PaceKey.Slower, detail, title);
         Toggle(_backUp, pace.Key == PaceKey.BackUp, detail);
-        _log?.Shown("pace", pace.Key == PaceKey.None ? "none" : $"{pace.Key} {pace.Target} {pace.Reason}");
+        _log?.Shown("pace", pace.Key == PaceKey.None ? "none" : $"{pace.Key} {(pace.IsEarly ? "soon" : "now")} {pace.Target} {pace.Reason}");
     }
 
     [HideFromIl2Cpp]
     private static string Reason(string text) => $"\n<size=78%>{text}</size>";
 
     [HideFromIl2Cpp]
-    private static void Toggle(Hint hint, bool visible, string detail = "")
+    private static void Toggle(Hint hint, bool visible, string detail = "", string? title = null)
     {
         if (visible)
-            hint.Show(detail);
+            hint.Show(detail, title: title);
         else
             hint.Hide();
     }

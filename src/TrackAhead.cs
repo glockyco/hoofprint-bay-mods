@@ -1,13 +1,15 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace RidingPrompts;
 
 /// <summary>
 /// Shows the jumps still ahead as marks on the game's track bar. A short copy of the bar below it
-/// shows the next seconds, where each jump reaches the horse at the moment to press the key.
+/// shows the next seconds, where each jump and each key for a change of pace reaches the horse at the
+/// moment to press.
 /// </summary>
 internal sealed class TrackAhead
 {
@@ -17,17 +19,22 @@ internal sealed class TrackAhead
     private const float StripWidth = 560f;
     private const float HorseAt = 28f;
     private const float LabelScale = 0.42f;
+    private const float KeyHeight = 40f;
     private static readonly Color JumpColor = new(0.85f, 0.4f, 0.1f);
+    private static readonly Color MistakeColor = new(0.8f, 0.08f, 0.08f);
 
     private readonly RectTransform _bar;
     private readonly RectTransform _strip;
     private readonly RectTransform _markTemplate;
-    private readonly GameObject _labelTemplate;
+    private readonly GameObject _hintTemplate;
+    private readonly Sidescroller _ride;
     private readonly List<RectTransform> _barMarks = new();
     private readonly List<RectTransform> _stripMarks = new();
-    private readonly List<Label> _labels = new();
+    private readonly List<PaceKey> _faster = new();
+    private readonly List<PaceKey> _slower = new();
 
-    private sealed record Label(RectTransform Box, TextMeshProUGUI Text)
+    /// <summary>A copy of the player's key with the name of the pace below it.</summary>
+    private sealed record PaceKey(RectTransform Root, RectTransform Box, TextMeshProUGUI Text)
     {
         public string Shown { get; set; } = "";
     }
@@ -36,7 +43,8 @@ internal sealed class TrackAhead
     {
         _bar = ride.courseProgressBar.GetComponent<RectTransform>();
         _markTemplate = ride.courseProgressBarRoundMarkerTemplate;
-        _labelTemplate = hintTemplate.transform.Find("HintDescriptionBG").gameObject;
+        _hintTemplate = hintTemplate;
+        _ride = ride;
 
         var strip = Object.Instantiate(ride.courseProgressBar.gameObject, _bar.parent);
         strip.name = "RidingPrompts TrackAhead";
@@ -68,26 +76,34 @@ internal sealed class TrackAhead
         HideFrom(_barMarks, places.Count);
     }
 
+    /// <summary>Marks a jump that went wrong. The mark stays after the ride.</summary>
+    public void ShowMistake(float place, float length)
+    {
+        var mark = NewMark(_bar, new Vector2(9f, 22f), MistakeColor);
+        mark.anchoredPosition = new Vector2(_bar.rect.width * place / length, 0f);
+        mark.gameObject.SetActive(true);
+    }
+
     /// <param name="jumps">Seconds until each jump key is due.</param>
-    /// <param name="paces">Seconds until each pace is due, with its name.</param>
-    public void ShowStrip(IReadOnlyList<float> jumps, IReadOnlyList<(float Seconds, string Name)> paces)
+    /// <param name="paces">Seconds until the key for each change of pace is due, with the name of the new pace.</param>
+    public void ShowStrip(IReadOnlyList<float> jumps, IReadOnlyList<(float Seconds, string Name, bool Faster)> paces)
     {
         _strip.gameObject.SetActive(true);
         for (var i = 0; i < jumps.Count; i++)
             MarkAt(_stripMarks, i, _strip, new Vector2(10f, 22f)).anchoredPosition = new Vector2(PositionOf(jumps[i]), 0f);
         HideFrom(_stripMarks, jumps.Count);
 
-        var shown = 0;
-        foreach (var (seconds, name) in paces)
+        int faster = 0, slower = 0;
+        foreach (var pace in paces)
         {
-            // Once it is due, the hint itself shows the pace.
-            if (seconds is <= 0f or > Seconds)
+            if (pace.Seconds > Seconds)
                 continue;
-            var label = LabelAt(shown++, name);
-            label.Box.anchoredPosition = new Vector2(PositionOf(seconds), -16f);
+            var key = pace.Faster ? KeyAt(_faster, faster++, _ride.inputRidingFaster) : KeyAt(_slower, slower++, _ride.inputRidingSlower);
+            key.Root.anchoredPosition = new Vector2(PositionOf(pace.Seconds), 0f);
+            SetName(key, pace.Name);
         }
-        for (var i = shown; i < _labels.Count; i++)
-            _labels[i].Box.gameObject.SetActive(false);
+        HideFrom(_faster, faster);
+        HideFrom(_slower, slower);
     }
 
     public void HideStrip() => _strip.gameObject.SetActive(false);
@@ -103,17 +119,20 @@ internal sealed class TrackAhead
     private RectTransform MarkAt(List<RectTransform> marks, int index, RectTransform bar, Vector2 size)
     {
         if (index == marks.Count)
-        {
-            var mark = Object.Instantiate(_markTemplate, bar);
-            mark.name = "RidingPrompts Jump";
-            mark.sizeDelta = size;
-            mark.GetComponent<Image>().color = JumpColor;
-            // The horse stays in front of the marks.
-            mark.SetSiblingIndex(bar.Find("Handle").GetSiblingIndex());
-            marks.Add(mark);
-        }
+            marks.Add(NewMark(bar, size, JumpColor));
         marks[index].gameObject.SetActive(true);
         return marks[index];
+    }
+
+    private RectTransform NewMark(RectTransform bar, Vector2 size, Color color)
+    {
+        var mark = Object.Instantiate(_markTemplate, bar);
+        mark.name = "RidingPrompts Jump";
+        mark.sizeDelta = size;
+        mark.GetComponent<Image>().color = color;
+        // The horse stays in front of the marks.
+        mark.SetSiblingIndex(bar.Find("Handle").GetSiblingIndex());
+        return mark;
     }
 
     private static void HideFrom(List<RectTransform> marks, int first)
@@ -122,29 +141,55 @@ internal sealed class TrackAhead
             marks[i].gameObject.SetActive(false);
     }
 
-    private Label LabelAt(int index, string text)
+    private static void HideFrom(List<PaceKey> keys, int first)
     {
-        if (index == _labels.Count)
+        for (var i = first; i < keys.Count; i++)
+            keys[i].Root.gameObject.SetActive(false);
+    }
+
+    private PaceKey KeyAt(List<PaceKey> keys, int index, InputActionReference input)
+    {
+        if (index == keys.Count)
+            keys.Add(NewKey(input));
+        keys[index].Root.gameObject.SetActive(true);
+        return keys[index];
+    }
+
+    private PaceKey NewKey(InputActionReference input)
+    {
+        var root = new GameObject("RidingPrompts Pace").AddComponent<RectTransform>();
+        root.gameObject.SetActive(false);
+        root.SetParent(_strip, false);
+        root.anchorMin = root.anchorMax = new Vector2(0f, 0.5f);
+        root.sizeDelta = Vector2.zero;
+        // The game's KeyHintUpdater chooses between these two and finds them by their names.
+        foreach (var name in new[] { "Key", "Space" })
         {
-            var root = Object.Instantiate(_labelTemplate, _strip);
-            root.name = "RidingPrompts Pace";
-            var description = root.transform.Find("HintDescriptionText");
-            Object.Destroy(description.GetComponent<LanguageUpdater>());
-            var box = root.GetComponent<RectTransform>();
-            box.anchorMin = box.anchorMax = new Vector2(0f, 0.5f);
-            box.pivot = new Vector2(0f, 1f);
-            box.localScale = Vector3.one * LabelScale;
-            _labels.Add(new Label(box, description.GetComponent<TextMeshProUGUI>()));
+            var key = Object.Instantiate(_hintTemplate.transform.Find(name).gameObject, root);
+            key.name = name;
+            Hint.SetKey(key, input);
+            var rect = key.GetComponent<RectTransform>();
+            rect.anchoredPosition = Vector2.zero;
+            rect.localScale = Vector3.one * (KeyHeight / rect.rect.height);
         }
-        var label = _labels[index];
-        label.Box.gameObject.SetActive(true);
-        if (label.Shown != text)
-        {
-            label.Shown = text;
-            label.Text.text = text;
-            LayoutRebuilder.ForceRebuildLayoutImmediate(label.Text.rectTransform);
-            LayoutRebuilder.ForceRebuildLayoutImmediate(label.Box);
-        }
-        return label;
+
+        var box = Object.Instantiate(_hintTemplate.transform.Find("HintDescriptionBG").gameObject, root).GetComponent<RectTransform>();
+        var description = box.Find("HintDescriptionText");
+        Object.Destroy(description.GetComponent<LanguageUpdater>());
+        box.anchorMin = box.anchorMax = new Vector2(0.5f, 0.5f);
+        box.pivot = new Vector2(0.5f, 1f);
+        box.localScale = Vector3.one * LabelScale;
+        box.anchoredPosition = new Vector2(0f, -24f);
+        return new PaceKey(root, box, description.GetComponent<TextMeshProUGUI>());
+    }
+
+    private static void SetName(PaceKey key, string name)
+    {
+        if (key.Shown == name)
+            return;
+        key.Shown = name;
+        key.Text.text = name;
+        LayoutRebuilder.ForceRebuildLayoutImmediate(key.Text.rectTransform);
+        LayoutRebuilder.ForceRebuildLayoutImmediate(key.Box);
     }
 }

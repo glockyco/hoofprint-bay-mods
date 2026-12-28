@@ -9,6 +9,13 @@
     <Compile Include="../src/PaceModel.cs" />
     <Compile Include="../src/GatePlan.cs" />
     <Compile Include="../src/JumpMap.cs" />
+    <Compile Include="../src/JumpMistakes.cs" />
+    <Compile Include="../src/PaceSchedule.cs" />
+    <Compile Include="../src/RunUp.cs" />
+    <Compile Include="../src/RestRule.cs" />
+    <Compile Include="../src/Rehearsal.cs" />
+    <Compile Include="../src/JumpWindow.cs" />
+    <EmbeddedResource Include="../src/JumpWindows.tsv" LogicalName="JumpWindows.tsv" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.*" />
     <PackageReference Include="xunit" Version="2.*" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.*" />

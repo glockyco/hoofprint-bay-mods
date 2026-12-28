@@ -12,6 +12,8 @@ internal sealed class CourseLayout
     private readonly CourseManager.Course _course;
     private readonly List<SidescrollerObstacle> _jumps = new();
     private readonly List<float> _places = new();
+    private readonly List<(float Place, SidescrollerObstacle Jump)> _placedJumps = new();
+    private readonly List<SidescrollerObstacle> _rolledJumps = new();
     private readonly List<ScaryThing> _scaryThings = new();
     private float _span;
 
@@ -29,7 +31,8 @@ internal sealed class CourseLayout
 
         foreach (var obstacle in course.obstacles)
         {
-            Add(obstacle, stage);
+            if (Add(obstacle, stage) is { } jump)
+                _placedJumps.Add((obstacle.distanceFromStart, jump));
             _places.Add(obstacle.distanceFromStart);
         }
         AddProceduralJumps(courseIndex, stage);
@@ -68,6 +71,28 @@ internal sealed class CourseLayout
         var places = new List<float>(_places);
         places.AddRange(placedAtStart);
         return new JumpMap(places, Length / Rounds, Rounds, HasForks);
+    }
+
+    /// <summary>
+    /// The jumps of the ride with their places, nearest first. The game places the jumps of a rolled
+    /// course only when the ride starts.
+    /// </summary>
+    /// <param name="withRolled">Include those jumps, spread evenly.</param>
+    public IReadOnlyList<RestRule.Jump> DescribeJumps(float maxStrength, bool withRolled)
+    {
+        var round = Length / Rounds;
+        var placed = new List<(float Place, SidescrollerObstacle Jump)>(_placedJumps);
+        for (var i = 0; withRolled && i < _rolledJumps.Count; i++)
+            placed.Add((round * (i + 1) / (_rolledJumps.Count + 1), _rolledJumps[i]));
+        placed.Sort((a, b) => a.Place.CompareTo(b.Place));
+
+        var jumps = new List<RestRule.Jump>();
+        for (var lap = 0; lap < Rounds; lap++)
+        {
+            foreach (var (place, jump) in placed)
+                jumps.Add(JumpLimits.Describe(jump, lap * round + place, maxStrength, Pace.Trot));
+        }
+        return jumps;
     }
 
     public bool HasForks { get; private set; }
@@ -115,11 +140,16 @@ internal sealed class CourseLayout
     private void AddCombination(CourseManager.Combination combination, int stage)
     {
         foreach (var obstacle in combination.obstacles)
-            Add(obstacle, stage);
+        {
+            if (Add(obstacle, stage) is { } jump)
+                _rolledJumps.Add(jump);
+        }
     }
 
     private void AddPath(TrackPath path)
     {
+        for (var i = 0; i < Math.Min(path.Jumps.Count, path.Places.Count); i++)
+            _placedJumps.Add((_span + path.Places[i], path.Jumps[i]));
         _jumps.AddRange(path.Jumps);
         foreach (var place in path.Places)
             _places.Add(_span + place);
@@ -128,12 +158,15 @@ internal sealed class CourseLayout
         _scaryThings.AddRange(path.ScaryThings);
     }
 
-    private void Add(CourseManager.Obstacle obstacle, int stage)
+    private SidescrollerObstacle? Add(CourseManager.Obstacle obstacle, int stage)
     {
-        if (obstacle.prefab != null)
-            _jumps.Add(obstacle.prefab);
-        else if (obstacle.prefabsPerStage is { Length: > 0 } stages)
-            _jumps.Add(AtStage(stages, stage));
+        var jump =
+            obstacle.prefab != null ? obstacle.prefab
+            : obstacle.prefabsPerStage is { Length: > 0 } stages ? AtStage(stages, stage)
+            : null;
+        if (jump != null)
+            _jumps.Add(jump);
+        return jump;
     }
 
     private static T AtStage<T>(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<T> stages, int stage)
