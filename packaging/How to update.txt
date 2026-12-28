@@ -1,0 +1,22 @@
+Riding Prompts for Horses of Hoofprint Bay: update
+
+This zip contains only the new version of the mod. Use it if Riding Prompts already works in your game. Your saved games, settings and recorded rides stay as they are.
+
+
+UPDATE
+
+1. Close the game.
+2. In Steam, right-click Horses of Hoofprint Bay and choose Manage > Browse local files. A folder opens that contains "Horses of Hoofprint Bay.exe".
+3. Unpack everything from this zip into that folder. When Windows asks, choose to replace the file.
+4. Start the game through Steam.
+
+
+WHAT IS NEW
+
+- Beside something scary, the mod no longer asks for the key for more speed when your horse wants to slow down. That key could make a tense horse run away.
+- F9 now switches between full help, jumps only and no help. F8 is the game's own key for reporting a bug.
+
+
+CHECK THAT IT WORKS
+
+Press F9 during a ride. A line at the top left says "Riding help: jumps only". Press it twice more to get all hints back.
