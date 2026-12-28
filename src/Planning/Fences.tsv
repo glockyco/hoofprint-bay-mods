@@ -1,99 +1,99 @@
-Beach BankUp 70	-2.17	-2.68	-1.32	-	-	-
-Beach Boat 90	-3.12	-3.62	-1.87	-	-28:23	-
-Beach Bucket 40	-2.02	-2.52	-1.17	-40:8	-29:4	-23:6
-Beach Fence 50	-2.12	-2.62	-1.27	-40:12	-24:7	-23:3
-Beach Fence 50 b	-2.12	-2.62	-1.27	-40:12	-24:7	-23:3
-Beach Fence 50 c	-2.12	-2.62	-1.27	-40:12	-24:7	-23:3
-Beach Fence 70	-2.27	-2.77	-1.42	-	-24:9	-
-Beach Hedge 50	-2.42	-2.92	-1.57	-19:19	-11:11	-15:7
-Beach InvisibleDitch 140	-1.92	-2.42	-1.07	-	-20:3	-
-Beach Liferings Oxer 70	-2.52	-3.42	-1.52	-	-21:5	-
-Beach Net 90	-3.12	-3.62	-1.87	-	-28:23	-
-Beach Sandcastle 50	-2.22	-2.72	-1.37	-	-18:9	-
-Beach Sandcastle 60	-2.57	-3.07	-1.57	-	-26:11	-31:3
-Beach Twigfence 50	-2.42	-2.92	-1.57	-18:18	-10:10	-9:8
-Beach Water 200	-2.02	-2.52	-1.17	-	-	-6:11
-Blocks 25	-2.02	-2.52	-1.17	-23:11	-13:6	-10:0
-Blocks 40	-2.02	-2.52	-1.17	-40:8	-29:4	-23:6
-Blocks 50	-2.37	-2.82	-1.37	-24:16	-14:9	-13:6
-Blocks 70	-2.22	-2.72	-1.37	-	-22:8	-
-Blocks Cross 35	-2.12	-2.62	-1.27	-40:14	-27:8	-22:8
-Blocks Oxer 50	-2.42	-2.92	-1.57	-	-31:9	-34:2
-Cavaletti 25	-1.97	-2.42	-1.17	-25:9	-15:5	-
-Cavaletti Double 60	-2.22	-2.72	-1.37	-38:14	-22:8	-
-CrossCountry 40	-2.42	-2.92	-1.57	-27:24	-16:14	-15:12
-CrossCountry BankDown 70	-1.87	-2.37	-1.02	-	-	-
-CrossCountry BankDown 90	-1.87	-2.37	-1.02	-	-	-
-CrossCountry BankUp 70	-2.32	-2.83	-1.47	-	-	-
-CrossCountry BankUp 90	-2.37	-3.52	-1.52	-	-	-
-CrossCountry BankUp Normandy	-2.32	-2.67	-1.52	-	-	-
-CrossCountry Corner 70	-2.57	-3.02	-1.57	-	-10:9	-
-CrossCountry Ditch 100	-2.32	-2.82	-1.47	-	-10:13	-11:10
-CrossCountry Ditch 140	-1.92	-2.42	-1.07	-	-20:3	-
-CrossCountry Ditch 70	-2.32	-2.82	-1.47	-30:22	-18:13	-16:10
-CrossCountry Oxer 120	-2.37	-2.87	-1.37	-	-28:0	-
-CrossCountry Oxer 60	-2.22	-2.72	-1.37	-	-25:5	-
-CrossCountry Oxer 90	-2.57	-3.07	-1.57	-	-30:7	-
-CrossCountry Trippelbar 60	-1.87	-2.42	-1.07	-	-15:5	-
-CrossCountry Tripplebar 90	-2.42	-2.92	-1.57	-	-24:14	-
-CrossCountry Vertical 100	-2.88	-3.38	-2.03	-	-30:17	-
-CrossCountry Vertical 40	-2.42	-2.92	-1.57	-27:24	-16:14	-15:12
-CrossCountry Vertical 70	-2.52	-3.02	-1.87	-	-14:10	-
-Crosscountry 70	-2.52	-3.02	-1.87	-	-14:10	-
-DIY BarrelWithPole 70	-2.22	-2.72	-1.37	-	-22:8	-
-DIY Barrels 50	-2.42	-2.92	-1.57	-	-31:10	-34:3
-DIY Barrels 65	-2.72	-3.22	-1.87	-	-21:14	-28:5
-DIY Boxes 50	-2.47	-2.97	-1.62	-15:18	-9:10	-13:5
-DIY Brooms 50	-2.12	-2.62	-1.27	-40:12	-24:7	-23:3
-DIY Brooms Cross 35	-2.12	-2.62	-1.27	-40:14	-27:8	-22:8
-DIY Brooms Oxer 60	-2.42	-2.92	-1.57	-	-31:8	-34:1
-DIY Bucket 40	-2.02	-2.52	-1.17	-40:8	-29:4	-23:6
-DIY Spades 50	-2.12	-2.62	-1.27	-40:12	-24:7	-23:3
-DIY Spades 70	-2.27	-2.77	-1.42	-	-24:9	-
-DIY TiresWithPole 25	-2.02	-2.52	-1.17	-23:11	-13:6	-10:0
-DIY TiresWithPole 50	-2.37	-2.82	-1.37	-24:16	-14:9	-13:6
-DIY TiresWithPole 70	-2.22	-2.72	-1.37	-	-22:8	-
-DIY TiresWithPole Oxer 70	-2.77	-3.32	-1.37	-	-18:3	-18:-4
-Fence Cross 35	-2.22	-2.72	-1.37	-38:18	-22:10	-19:10
-Fence Oxer 100	-2.96	-3.46	-1.71	-	-32:11	-
-Fence Oxer 100 Wings	-2.96	-3.46	-1.71	-	-32:11	-
-Fence Oxer 60	-2.42	-2.92	-1.57	-	-31:8	-34:1
-Fence Oxer 70	-2.71	-3.21	-1.71	-	-22:14	-
-Fence Vertical 100	-2.87	-3.37	-1.62	-	-34:14	-
-Fence Vertical 100 Wings	-2.87	-3.37	-1.62	-	-34:14	-
-Fence Vertical 50	-2.22	-2.72	-1.37	-37:16	-22:9	-22:4
-Fence Vertical 50 Wings	-2.22	-2.72	-1.37	-37:16	-22:9	-22:4
-Fence Vertical 60	-2.22	-2.72	-1.37	-37:14	-22:8	-21:3
-Fence Vertical 70	-2.47	-2.97	-1.62	-	-19:14	-
-Fence Vertical 70 Wings	-2.47	-2.97	-1.62	-	-19:14	-
-Fence Vertical 85 Wings	-2.47	-2.97	-1.62	-	-19:14	-
-Fence Wall 100	-2.97	-3.47	-1.77	-	-32:16	-
-Forest Hedge 100	-2.88	-3.38	-2.03	-	-34:17	-
-Forest Hedge 50	-2.42	-2.92	-1.57	-19:19	-11:11	-15:7
-Forest Hedge Drop 50	-2.22	-2.72	-1.37	-	-	-
-Forest Log 30	-2.32	-2.82	-1.47	-31:20	-18:12	-16:11
-Forest Log 40	-2.32	-2.82	-1.47	-29:15	-17:9	-16:9
-Forest Logpile 50	-2.22	-2.72	-1.37	-34:11	-20:6	-20:3
-Forest Logpile 75	-2.82	-3.32	-1.97	-	-27:11	-
-Forest Rocks 100	-2.82	-3.32	-1.97	-	-27:5	-
-Forest Rocks 30	-2.32	-2.82	-1.47	-31:20	-18:12	-16:11
-Forest Rocks 70	-2.22	-2.72	-1.37	-	-22:8	-
-Forest Rocks JumpUp 50	-2.17	-2.68	-1.32	-	-	-
-Forest Rocks JumpUp 80	-2.37	-3.52	-1.52	-	-	-
-Forest Rocks Oxer 70	-2.52	-3.42	-1.52	-	-21:5	-
-Forest Stones 60	-2.22	-2.72	-1.37	-	-20:6	-
-Forest Stones 90	-2.42	-2.92	-1.57	-	-18:7	-
-Forest Tree 50	-2.42	-2.92	-1.57	-19:19	-11:11	-15:7
-Forest Treetrunks 100	-2.72	-3.22	-1.87	-	-13:15	-
-Forest Treetrunks 40	-2.37	-2.92	-1.27	-35:22	-21:13	-17:12
-Forest Treetrunks 50	-2.37	-2.92	-1.27	-35:22	-21:13	-17:12
-Forest Treetrunks 70	-2.22	-2.72	-1.37	-	-22:8	-
-Forest Tutorial 50	-2.27	-2.77	-1.27	-35:18	-21:10	-21:5
-Forest Twigs 50	-2.12	-2.62	-1.27	-34:6	-20:3	-16:3
-Forest Water 200	-2.02	-2.52	-1.17	-	-	-4:11
-Forest Watergulley 200	-2.12	-2.62	-1.27	-	-	-20:9
-Log 30	-2.22	-2.72	-1.37	-35:16	-20:9	-18:9
-Mountain Water 200	-2.02	-2.52	-1.17	-	-	-4:11
-Water 300	-2.57	-2.87	-1.62	-	-	-7:9
-Water 400	-2.67	-2.87	-1.62	-	-	-12:10
-Water DIY 300	-2.67	-2.67	-1.62	-	-	-13:2
+Beach BankUp 70	solid	-2.17	-2.68	-1.32	1.40	-	-	-	-
+Beach Boat 90	solid	-3.12	-3.62	-1.87	1.00	60x4:knock	60x4:knock,90x4:21:30:knock,120x4:-7:30:knock	90x4:13:21:knock,120x6:-21:13:knock,150x6:-28:23:fall	60x4:knock,90x6:-16:1:knock
+Beach Bucket 40	solid	-2.02	-2.52	-1.17	1.10	60x4:-40:20:knock	60x4:-40:8:knock	60x4:-29:4:fall	60x4:-23:6:fall
+Beach Fence 50	solid	-2.12	-2.62	-1.27	1.10	60x4:-40:15:knock	60x4:-34:6:knock,90x4:-40:12:knock	90x4:-24:7:knock	60x4:-16:3:knock,90x4:-23:3:fall
+Beach Fence 50 b	solid	-2.12	-2.62	-1.27	1.10	60x4:-40:15:knock	60x4:-34:6:knock,90x4:-40:12:knock	90x4:-24:7:knock	60x4:-16:3:knock,90x4:-23:3:fall
+Beach Fence 50 c	solid	-2.12	-2.62	-1.27	1.10	60x4:-40:15:knock	60x4:-34:6:knock,90x4:-40:12:knock	90x4:-24:7:knock	60x4:-16:3:knock,90x4:-23:3:fall
+Beach Fence 70	solid	-2.27	-2.77	-1.42	1.10	60x4:9:14:knock	60x4:4:5:knock,90x4:-35:16:knock,120x4:-40:16:knock	90x4:-21:9:knock,120x4:-24:9:knock	60x4:knock,90x4:-20:4:fall
+Beach Hedge 50	solid	-2.42	-2.92	-1.57	1.30	60x4:-40:30:knock	60x4:-16:17:fall,90x4:-19:19:fall	90x4:-11:11:fall	60x4:-9:8:fall,90x4:-15:7:fall
+Beach InvisibleDitch 140	solid	-1.92	-2.42	-1.07	2.10	60x4:-40:15:knock	60x4:-16:6:fall	60x4:-9:3:fall,60x5:-20:3:fall	60x4:-11:4:fall,60x5:-20:4:fall
+Beach Liferings Oxer 70	solid	-2.52	-3.42	-1.52	1.40	60x4:knock	60x4:knock,90x4:-9:26:knock	90x4:-5:15:knock,90x6:-21:5:knock	60x4:knock,90x6:-15:3:knock
+Beach Net 90	solid	-3.12	-3.62	-1.87	1.10	60x4:knock	60x4:knock,90x4:21:30:knock,120x4:-7:30:knock	90x4:13:21:knock,120x6:-21:13:knock,150x6:-28:23:knock	60x4:knock,90x6:-16:1:knock
+Beach Sandcastle 50	solid	-2.22	-2.72	-1.37	1.20	60x4:-40:25:knock	60x4:-26:10:knock,90x4:-31:15:knock	90x4:-18:9:knock	60x4:-12:5:knock,90x4:-20:4:knock
+Beach Sandcastle 60	solid	-2.57	-3.07	-1.57	1.40	60x4:-9:30:knock	60x4:-3:13:knock,90x4:-10:22:knock	90x4:-6:13:knock,90x6:-26:11:knock	60x4:-4:6:knock,90x6:-31:3:knock
+Beach Twigfence 50	solid	-2.42	-2.92	-1.57	1.30	60x4:-40:30:knock	60x4:-18:18:fall	60x4:-10:10:fall	60x4:-9:8:fall
+Beach Water 200	solid	-2.02	-2.52	-1.17	2.50	60x4:11:30:knock	60x4:5:23:fall,90x4:3:21:fall	90x4:2:12:fall	60x4:-3:11:fall,90x4:-6:11:fall
+Blocks 25	solid	-2.02	-2.52	-1.17	1.10	30x4:-40:28:knock	30x4:-23:11:knock	30x4:-13:6:knock	30x4:-10:0:knock
+Blocks 40	solid	-2.02	-2.52	-1.17	1.10	60x4:-40:20:knock	60x4:-40:8:knock	60x4:-29:4:fall	60x4:-23:6:fall
+Blocks 50	solid	-2.37	-2.82	-1.37	1.10	60x4:-40:30:knock	60x4:-24:16:knock	60x4:-14:9:knock	60x4:-13:6:knock
+Blocks 70	solid	-2.22	-2.72	-1.37	1.10	60x4:4:9:knock	60x4:2:3:knock,90x4:-37:14:knock	90x4:-22:8:knock	60x4:knock,90x4:-21:3:fall
+Blocks Cross 35	solid	-2.12	-2.62	-1.27	1.10	60x4:-40:30:knock	60x4:-40:14:knock	60x4:-27:8:fall	60x4:-22:8:fall
+Blocks Oxer 50	solid	-2.42	-2.92	-1.57	1.25	60x4:-29:26:knock	60x4:-11:10:knock,90x4:-19:18:knock	90x4:-11:10:knock,90x6:-31:9:knock	60x4:-7:5:knock,90x6:-34:2:knock
+Cavaletti 25	solid	-1.97	-2.42	-1.17	1.10	30x4:-40:23:knock	30x4:-25:9:knock	30x4:-15:5:knock	30x4:-11:-1:knock
+Cavaletti Double 60	solid	-2.22	-2.72	-1.37	1.10	60x4:-40:11:knock	60x4:-27:4:knock,90x4:-38:14:knock	90x4:-22:8:knock	60x4:-13:2:knock,90x4:-21:3:fall
+CrossCountry 40	solid	-2.42	-2.92	-1.57	1.30	60x4:-40:30:knock	60x4:-27:24:fall	60x4:-16:14:fall	60x4:-15:12:fall
+CrossCountry BankDown 70	solid	-1.87	-2.37	-1.02	1.40	-	-	-	-
+CrossCountry BankDown 90	solid	-1.87	-2.37	-1.02	1.40	-	-	-	-
+CrossCountry BankUp 70	solid	-2.32	-2.83	-1.47	1.25	-	-	-	-
+CrossCountry BankUp 90	solid	-2.37	-3.52	-1.52	1.25	-	-	-	-
+CrossCountry BankUp Normandy	solid	-2.32	-2.67	-1.52	1.65	-	-	-	-
+CrossCountry Corner 70	solid	-2.57	-3.02	-1.57	1.90	60x4:fall	60x4:fall,90x4:22:28:fall	90x4:13:16:fall,90x6:-10:9:fall	60x4:fall,90x6:-14:-2:fall
+CrossCountry Ditch 100	solid	-2.32	-2.82	-1.47	1.70	60x4:-40:30:knock	60x4:-17:22:fall	60x4:-10:13:fall	60x4:-11:10:fall
+CrossCountry Ditch 140	solid	-1.92	-2.42	-1.07	2.10	60x4:-40:15:knock	60x4:-16:6:fall	60x4:-9:3:fall,60x5:-20:3:fall	60x4:-11:4:fall,60x5:-20:4:fall
+CrossCountry Ditch 70	solid	-2.32	-2.82	-1.47	1.40	60x4:-40:30:knock	60x4:-30:22:fall	60x4:-18:13:fall	60x4:-16:10:fall
+CrossCountry Oxer 120	solid	-2.37	-2.87	-1.37	2.40	60x4:fall	60x4:fall,90x4:fall,120x4:fall	90x4:fall,120x6:fall,150x8:-28:0:fall	60x4:fall,90x8:fall
+CrossCountry Oxer 60	solid	-2.22	-2.72	-1.37	1.70	60x4:-2:5:fall	60x4:0:2:fall,90x4:-9:12:fall	90x4:-5:7:fall,90x6:-25:5:fall	60x4:-3:2:fall,90x6:-30:-1:fall
+CrossCountry Oxer 90	solid	-2.57	-3.07	-1.57	2.20	60x4:fall	60x4:fall,90x4:fall,120x4:24:28:fall	90x4:fall,120x6:-8:5:fall,150x8:-30:7:fall	60x4:fall,90x8:fall
+CrossCountry Trippelbar 60	solid	-1.87	-2.42	-1.07	1.65	60x4:-35:30:fall	60x4:-14:12:fall,90x4:-25:8:fall	90x4:-15:5:fall	60x4:-7:6:fall,90x4:-16:7:fall
+CrossCountry Tripplebar 90	solid	-2.42	-2.92	-1.57	1.90	60x4:fall	60x4:fall,90x4:fall,120x4:13:28:fall	90x4:fall,120x6:-16:11:fall,150x6:-24:14:fall	60x4:fall,90x6:knock
+CrossCountry Vertical 100	solid	-2.88	-3.38	-2.03	1.30	60x4:fall	60x4:fall,90x4:fall,120x4:1:30:fall	90x4:fall,120x6:-23:6:fall,150x6:-30:17:fall	60x4:fall,90x6:fall
+CrossCountry Vertical 40	solid	-2.42	-2.92	-1.57	1.30	60x4:-40:30:knock	60x4:-27:24:fall	60x4:-16:14:fall	60x4:-15:12:fall
+CrossCountry Vertical 70	solid	-2.52	-3.02	-1.87	1.30	60x4:fall	60x4:fall,90x4:-15:18:fall,120x4:-24:18:fall	90x4:-9:10:fall,120x4:-14:10:fall	60x4:fall,90x4:-13:5:fall
+Crosscountry 70	solid	-2.52	-3.02	-1.87	1.30	60x4:fall	60x4:fall,90x4:-15:18:fall,120x4:-24:18:fall	90x4:-9:10:fall,120x4:-14:10:fall	60x4:fall,90x4:-13:5:fall
+DIY BarrelWithPole 70	solid	-2.22	-2.72	-1.37	1.10	60x4:4:9:knock	60x4:2:3:knock,90x4:-37:14:knock	90x4:-22:8:knock	60x4:knock,90x4:-21:3:fall
+DIY Barrels 50	solid	-2.42	-2.92	-1.57	1.30	60x4:-40:30:knock	60x4:-16:17:fall,90x4:-19:19:fall	90x4:-11:11:fall,90x6:-31:10:fall	60x4:-9:8:fall,90x6:-34:3:fall
+DIY Barrels 65	solid	-2.72	-3.22	-1.87	1.40	60x4:fall	60x4:fall,90x4:-3:26:fall	90x4:-1:15:fall,90x6:-21:14:fall	60x4:knock,90x6:-28:5:fall
+DIY Boxes 50	solid	-2.47	-2.97	-1.62	1.30	60x4:-19:25:knock	60x4:-7:10:fall,90x4:-15:18:fall	90x4:-9:10:fall	60x4:-5:5:fall,90x4:-13:5:fall
+DIY Brooms 50	solid	-2.12	-2.62	-1.27	1.10	60x4:-40:15:knock	60x4:-34:6:knock,90x4:-40:12:knock	90x4:-24:7:knock	60x4:-16:3:knock,90x4:-23:3:fall
+DIY Brooms Cross 35	solid	-2.12	-2.62	-1.27	1.10	60x4:-40:30:knock	60x4:-40:14:knock	60x4:-27:8:fall	60x4:-22:8:fall
+DIY Brooms Oxer 60	solid	-2.42	-2.92	-1.57	1.25	60x4:-22:17:knock	60x4:-8:6:knock,90x4:-19:16:knock	90x4:-11:9:knock,90x6:-31:8:knock	60x4:-6:2:knock,90x6:-34:1:knock
+DIY Bucket 40	solid	-2.02	-2.52	-1.17	1.10	60x4:-40:20:knock	60x4:-40:8:knock	60x4:-29:4:fall	60x4:-23:6:fall
+DIY Spades 50	solid	-2.12	-2.62	-1.27	1.10	60x4:-40:15:knock	60x4:-34:6:knock,90x4:-40:12:knock	90x4:-24:7:knock	60x4:-16:3:knock,90x4:-23:3:fall
+DIY Spades 70	solid	-2.27	-2.77	-1.42	1.10	60x4:9:14:knock	60x4:4:5:knock,90x4:-35:16:knock,120x4:-40:16:knock	90x4:-21:9:knock,120x4:-24:9:knock	60x4:knock,90x4:-20:4:fall
+DIY TiresWithPole 25	solid	-2.02	-2.52	-1.17	1.10	30x4:-40:28:knock	30x4:-23:11:knock	30x4:-13:6:knock	30x4:-10:0:knock
+DIY TiresWithPole 50	solid	-2.37	-2.82	-1.37	1.10	60x4:-40:30:knock	60x4:-24:16:knock	60x4:-14:9:knock	60x4:-13:6:knock
+DIY TiresWithPole 70	solid	-2.22	-2.72	-1.37	1.10	60x4:4:9:knock	60x4:2:3:knock,90x4:-37:14:knock	90x4:-22:8:knock	60x4:knock,90x4:-21:3:fall
+DIY TiresWithPole Oxer 70	solid	-2.77	-3.32	-1.37	1.30	60x4:knock	60x4:knock,90x4:-3:24:knock	90x4:-2:14:knock,90x6:-18:3:knock	60x4:knock,90x6:-18:-4:knock
+Fence Cross 35	solid	-2.22	-2.72	-1.37	1.10	60x4:-40:30:knock	60x4:-38:18:knock	60x4:-22:10:knock	60x4:-19:10:fall
+Fence Oxer 100	solid	-2.96	-3.46	-1.71	1.70	60x4:knock	60x4:knock,90x4:knock,120x4:29:30:knock	90x4:knock,120x6:-7:8:knock,150x8:-32:11:knock	60x4:knock,90x8:knock
+Fence Oxer 100 Wings	solid	-2.96	-3.46	-1.71	1.70	60x4:knock	60x4:knock,90x4:knock,120x4:29:30:knock	90x4:knock,120x6:-7:8:knock,150x8:-32:11:knock	60x4:knock,90x8:knock
+Fence Oxer 60	solid	-2.42	-2.92	-1.57	1.25	60x4:-22:17:knock	60x4:-8:6:knock,90x4:-19:16:knock	90x4:-11:9:knock,90x6:-31:8:knock	60x4:-6:2:knock,90x6:-34:1:knock
+Fence Oxer 70	solid	-2.71	-3.21	-1.71	1.55	60x4:knock	60x4:knock,90x4:4:4:knock,120x4:-1:30:knock	90x4:5:21:knock,120x6:-22:14:knock	60x4:knock,90x6:-15:0:knock
+Fence Vertical 100	solid	-2.87	-3.37	-1.62	1.10	60x4:knock	60x4:knock,90x4:knock,120x4:-3:30:knock	90x4:knock,120x6:-25:3:knock,150x6:-34:14:knock	60x4:knock,90x6:knock
+Fence Vertical 100 Wings	solid	-2.87	-3.37	-1.62	1.10	60x4:knock	60x4:knock,90x4:knock,120x4:-3:30:knock	90x4:knock,120x6:-25:3:knock,150x6:-34:14:knock	60x4:knock,90x6:knock
+Fence Vertical 50	solid	-2.22	-2.72	-1.37	1.10	60x4:-40:25:knock	60x4:-30:10:knock,90x4:-37:16:knock	90x4:-22:9:knock	60x4:-14:5:knock,90x4:-22:4:fall
+Fence Vertical 50 Wings	solid	-2.22	-2.72	-1.37	1.10	60x4:-40:25:knock	60x4:-30:10:knock,90x4:-37:16:knock	90x4:-22:9:knock	60x4:-14:5:knock,90x4:-22:4:fall
+Fence Vertical 60	solid	-2.22	-2.72	-1.37	1.10	60x4:-40:12:knock	60x4:-27:4:knock,90x4:-37:14:knock	90x4:-22:8:knock	60x4:-13:2:knock,90x4:-21:3:fall
+Fence Vertical 70	solid	-2.47	-2.97	-1.62	1.10	60x4:30:30:knock	60x4:12:14:knock,90x4:-27:24:knock,120x4:-32:24:knock	90x4:-16:14:knock,120x4:-19:14:knock	60x4:knock,90x4:-17:7:fall
+Fence Vertical 70 Wings	solid	-2.47	-2.97	-1.62	1.10	60x4:30:30:knock	60x4:12:14:knock,90x4:-27:24:knock,120x4:-32:24:knock	90x4:-16:14:knock,120x4:-19:14:knock	60x4:knock,90x4:-17:7:fall
+Fence Vertical 85 Wings	solid	-2.47	-2.97	-1.62	1.10	60x4:knock	60x4:knock,90x4:-8:11:knock,120x4:-32:24:knock	90x4:-4:6:knock,120x4:-19:14:knock	60x4:knock,90x4:-10:0:knock
+Fence Wall 100	solid	-2.97	-3.47	-1.77	1.10	60x4:knock	60x4:knock,90x4:knock,120x4:1:30:knock	90x4:knock,120x6:-23:6:knock,150x6:-32:16:knock	60x4:knock,90x6:knock
+Forest Hedge 100	solid	-2.88	-3.38	-2.03	1.10	60x4:knock	60x4:knock,90x4:knock,120x4:-3:30:knock	90x4:knock,120x6:-25:6:knock,150x6:-34:17:knock	60x4:knock,90x6:knock
+Forest Hedge 50	solid	-2.42	-2.92	-1.57	1.30	60x4:-40:30:knock	60x4:-16:17:fall,90x4:-19:19:fall	90x4:-11:11:fall	60x4:-9:8:fall,90x4:-15:7:fall
+Forest Hedge Drop 50	solid	-2.22	-2.72	-1.37	1.30	-	-	-	-
+Forest Log 30	solid	-2.32	-2.82	-1.47	1.25	60x4:-40:30:knock	60x4:-31:20:fall	60x4:-18:12:fall	60x4:-16:11:fall
+Forest Log 40	solid	-2.32	-2.82	-1.47	1.25	60x4:-40:30:knock	60x4:-29:15:fall	60x4:-17:9:fall	60x4:-16:9:fall
+Forest Logpile 50	solid	-2.22	-2.72	-1.37	1.40	60x4:-40:12:knock	60x4:-30:5:knock,90x4:-34:11:knock	90x4:-20:6:knock	60x4:-14:3:knock,90x4:-20:3:knock
+Forest Logpile 75	solid	-2.82	-3.32	-1.97	1.63	60x4:knock	60x4:knock,90x4:3:29:knock,120x4:-11:29:knock	90x4:2:17:knock,120x6:-27:11:knock	60x4:knock,90x6:-21:-2:knock
+Forest Rocks 100	solid	-2.82	-3.32	-1.97	1.00	60x4:knock	60x4:knock,90x4:knock,120x4:-5:23:fall	90x4:knock,120x6:-27:5:knock	60x4:knock,90x6:knock
+Forest Rocks 30	solid	-2.32	-2.82	-1.47	1.25	60x4:-40:30:knock	60x4:-31:20:fall	60x4:-18:12:fall	60x4:-16:11:fall
+Forest Rocks 70	solid	-2.22	-2.72	-1.37	1.10	60x4:4:9:knock	60x4:2:3:knock,90x4:-37:14:knock	90x4:-22:8:knock	60x4:knock,90x4:-21:3:fall
+Forest Rocks JumpUp 50	solid	-2.17	-2.68	-1.32	1.40	-	-	-	-
+Forest Rocks JumpUp 80	solid	-2.37	-3.52	-1.52	1.50	-	-	-	-
+Forest Rocks Oxer 70	solid	-2.52	-3.42	-1.52	1.40	60x4:knock	60x4:knock,90x4:-9:26:knock	90x4:-5:15:knock,90x6:-21:5:knock	60x4:knock,90x6:-15:3:knock
+Forest Stones 60	solid	-2.22	-2.72	-1.37	1.15	60x4:-40:1:knock	60x4:-25:0:knock,90x4:-34:10:knock	90x4:-20:6:knock	60x4:-12:0:knock,90x4:-21:1:fall
+Forest Stones 90	solid	-2.42	-2.92	-1.57	1.15	60x4:knock	60x4:knock,90x4:-5:4:knock,120x4:-31:13:knock	90x4:-3:2:knock,120x4:-18:7:knock	60x4:knock,90x4:-10:-2:knock
+Forest Tree 50	solid	-2.42	-2.92	-1.57	1.30	60x4:-40:30:knock	60x4:-16:17:fall,90x4:-19:19:fall	90x4:-11:11:fall	60x4:-9:8:fall,90x4:-15:7:fall
+Forest Treetrunks 100	solid	-2.72	-3.22	-1.87	1.00	60x4:knock	60x4:knock,90x4:5:20:knock,120x4:-23:26:fall	90x4:3:12:fall,120x4:-13:15:fall	60x4:knock,90x4:-6:4:knock
+Forest Treetrunks 40	solid	-2.37	-2.92	-1.27	1.10	60x4:-40:30:knock	60x4:-35:22:knock	60x4:-21:13:fall	60x4:-17:12:fall
+Forest Treetrunks 50	solid	-2.37	-2.92	-1.27	1.10	60x4:-40:30:knock	60x4:-35:22:knock	60x4:-21:13:fall	60x4:-17:12:fall
+Forest Treetrunks 70	solid	-2.22	-2.72	-1.37	1.10	60x4:4:9:knock	60x4:2:3:knock,90x4:-37:14:knock	90x4:-22:8:knock	60x4:knock,90x4:-21:3:fall
+Forest Tutorial 50	solid	-2.27	-2.77	-1.27	1.10	60x4:-40:30:knock	60x4:-28:12:knock,90x4:-35:18:knock	90x4:-21:10:knock	60x4:-13:5:knock,90x4:-21:5:fall
+Forest Twigs 50	solid	-2.12	-2.62	-1.27	1.10	60x4:-40:15:knock	60x4:-34:6:knock	60x4:-20:3:knock	60x4:-16:3:knock
+Forest Water 200	solid	-2.02	-2.52	-1.17	2.60	60x4:21:30:knock	60x4:9:18:fall,90x4:7:18:fall	90x4:4:10:fall	60x4:-1:8:fall,90x4:-4:11:fall
+Forest Watergulley 200	solid	-2.12	-2.62	-1.27	2.60	60x4:fall	60x4:13:22:fall,90x4:11:22:fall	90x4:6:13:fall,90x6:-15:13:fall	60x4:0:10:fall,90x6:-20:9:fall
+Log 30	solid	-2.22	-2.72	-1.37	1.25	60x4:-40:30:knock	60x4:-35:16:fall	60x4:-20:9:fall	60x4:-18:9:fall
+Mountain Water 200	solid	-2.02	-2.52	-1.17	2.60	60x4:21:30:knock	60x4:9:18:fall,90x4:7:18:fall	90x4:4:10:fall	60x4:-1:8:fall,90x4:-4:11:fall
+Water 300	solid	-2.57	-2.87	-1.62	3.20	60x4:knock	60x4:knock,90x4:knock	90x4:knock,90x6:10:16:fall	60x4:knock,90x6:-7:9:fall
+Water 400	solid	-2.67	-2.87	-1.62	3.85	60x4:knock	60x4:knock,90x4:knock	90x4:knock,90x6:knock,90x7:8:19:fall	60x4:knock,90x7:-12:10:fall
+Water DIY 300	solid	-2.67	-2.67	-1.62	3.00	60x4:knock	60x4:knock,90x4:knock	90x4:knock,90x6:8:12:knock	60x4:knock,90x6:-13:2:knock

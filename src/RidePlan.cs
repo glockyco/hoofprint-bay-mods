@@ -106,6 +106,8 @@ internal sealed class RidePlan
         var knowsMoreGates = NoteDrawnGates(watch.State.Place);
         // A horse that stands may have to go back for a run-up, past things that no longer frighten it.
         var left = watch.State.Pace <= Pace.Stand ? Now.Course.WithoutScaresBefore(watch.State.Place) : Now.Course;
+        if (watch.WayBack.IsNewTo(left, watch.State.Place))
+            left = left with { StopsAt = watch.WayBack.StopsAt };
         if (!tookOtherPath && !knowsMoreGates && left == Now.Course && Time.time < _nextCheck)
             return;
         _nextCheck = Time.time + SecondsBetweenChecks;

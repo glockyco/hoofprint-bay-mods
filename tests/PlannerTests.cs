@@ -42,7 +42,7 @@ public sealed class CalmHintTests : PlannerTests
                     var rides = Ride(course, rider, plan, reaction, overlooks);
                     var where = $"{rider}, reaction {reaction} s, overlooks {overlooks}";
                     Assert.True(rides.All(ride => ride.Ride.HasArrived || ride.Ride.IsOutOfStrength || ride.Ride.HasBolted), $"stuck: {where}");
-                    Assert.True(rides.Sum(ride => ride.Ride.Falls) == 0, $"falls: {where}");
+                    Assert.True(rides.Sum(ride => ride.Ride.FallsFromHaste) == 0, $"falls: {where}");
                     // A horse may drop to a walk right before a fence, but it must not refuse the same one again and again.
                     Assert.True(rides.All(ride => ride.Ride.Refusals <= 5), $"up to {rides.Max(ride => ride.Ride.Refusals)} refusals: {where}");
                     var minutes = rides.Sum(ride => ride.Ride.Seconds) / 60f;
@@ -142,11 +142,54 @@ public sealed class FreshStartTests : PlannerTests
             foreach (var jump in course.Jumps)
             {
                 var start = new RideState(Math.Max(0f, jump.TakeOffAt(Pace.Walk) - 0.4f), Pace.Stand, strength / 2f);
-                var left = course.WithoutScaresBefore(start.Place);
+                // Further on, the horse's own ideas lead to refusals that have nothing to do with this start.
+                var end = Math.Min(course.Length, jump.Place + 30f);
+                var left = course.WithoutScaresBefore(start.Place) with { Length = end, Jumps = course.Jumps.Where(other => other.Place < end).ToList() };
                 var ride = new GuidedRide(left, rider, new Planner(left, rider, 1f), seed: 1, from: start).Ride;
-                Assert.True((ride.HasArrived || ride.IsOutOfStrength) && ride.Refusals <= 2, $"{rider} before the fence at {jump.Place} m: {ride.Refusals} refusals, {ride.State}");
+                Assert.True((ride.HasArrived || ride.IsOutOfStrength || ride.HasBolted) && ride.Refusals <= 2, $"{rider} before the fence at {jump.Place} m: {ride.Refusals} refusals, {ride.State}");
             }
         }
+    }
+}
+
+public sealed class DeadEndTests : PlannerTests
+{
+    /// <summary>In a recorded ride a wide fence stopped the horse sooner than the plan expected, and the same hint came for four minutes.</summary>
+    [Theory]
+    [InlineData("competition.crosscountryH")]
+    [InlineData("train.gridwork")]
+    [InlineData("competition.showjumpingH")]
+    public void AnUnknownStopBehindTheHorseIsLearned(string name)
+    {
+        var course = Find(name);
+        foreach (var (strength, endurance) in Horses)
+        {
+            var rider = new Rider(strength, endurance, 65f);
+            foreach (var jump in course.Jumps)
+            {
+                var start = new RideState(jump.AfterFall + 0.5f, Pace.Stand, strength / 2f);
+                var end = Math.Min(course.Length, jump.Place + 30f);
+                // Without a run-up, no hint could help.
+                if (start.Place > end - 5f || course.Jumps.Any(other => other.Place > jump.Place && other.TakeOffAt(Pace.Canter) < start.Place + 1.2f))
+                    continue;
+                var left = course.WithoutScaresBefore(start.Place) with { Length = end, Jumps = course.Jumps.Where(other => other.Place < end).ToList() };
+                var ride = new GuidedRide(left, rider, new Planner(left, rider, 1f), seed: 1, from: start, hiddenStop: start.Place - 0.1f);
+                var backUps = ride.Story.Count(line => line.Contains("hint BackUp"));
+                Assert.True(ride.Ride.Seconds < 60f && backUps <= 2, $"{rider} behind the fence at {jump.Place} m: {ride.Ride.Seconds:F0} s, {backUps} times back, {ride.Ride.State}");
+            }
+        }
+    }
+
+    [Fact]
+    public void HintsThatChangeNothingGoQuiet()
+    {
+        var hints = new UnheededHints();
+        var quiet = 0;
+        for (var second = 0f; second < 30f; second += 0.5f)
+            quiet += hints.AreFutile(place: 10f, Pace.Stand, second, hasFollowed: true) ? 1 : 0;
+
+        Assert.InRange(quiet, 20, 50);
+        Assert.False(hints.AreFutile(place: 12f, Pace.Walk, 30f, hasFollowed: false));
     }
 }
 

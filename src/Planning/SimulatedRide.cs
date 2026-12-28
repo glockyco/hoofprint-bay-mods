@@ -77,7 +77,16 @@ internal sealed class SimulatedRide
 
     public int Falls { get; private set; }
 
+    /// <summary>Falls because the horse slowed down before its hind legs were clear, which no hint may cause.</summary>
+    public int FallsFromHaste { get; private set; }
+
     public int MissedGates { get; private set; }
+
+    /// <summary>The keys that the rider has pressed.</summary>
+    public int Presses { get; private set; }
+
+    /// <summary>A place that the horse cannot back up past, although no plan knows it.</summary>
+    public float HiddenStop { get; init; }
 
     public bool IsOutOfStrength { get; private set; }
 
@@ -152,6 +161,7 @@ internal sealed class SimulatedRide
                 {
                     var (least, most) = RideRules.Presses(_rider.Trust);
                     pressAt += SecondsBetweenPresses;
+                    Presses++;
                     (pressedAt, wentFaster) = (Seconds, pace > State.Pace);
                     if (wentFaster)
                         _fear.Press();
@@ -171,6 +181,7 @@ internal sealed class SimulatedRide
                 if (_clear > 0f && _target < State.Pace)
                 {
                     Falls++;
+                    FallsFromHaste++;
                     Note("FALL");
                     State = State with { Pace = Pace.Stand };
                     Busy = 2f;
@@ -210,12 +221,22 @@ internal sealed class SimulatedRide
 
     private void Move()
     {
+        if (State.Pace == Pace.BackUp && StopBehind(State.Place) is var stop && State.Place <= stop)
+            State = State with { Pace = Pace.Stand, Place = Math.Min(stop + 0.1f, State.Place + 0.2f) };
         var speed = _flight > 0f && State.Pace >= Pace.Walk ? RideRules.FlightSpeed(State.Pace) : RideRules.Speed(State.Pace);
         State = new RideState(
             Math.Max(0f, State.Place + speed * Tick),
             State.Pace,
             Math.Min(_rider.MaxStrength, State.Strength + RideRules.Rate(State.Pace, _rider.Endurance) * Tick)
         );
+    }
+
+    /// <summary>What a horse that backs up runs into.</summary>
+    private float StopBehind(float place)
+    {
+        var stop = place >= HiddenStop - 1f ? HiddenStop : 0f;
+        var next = _course.NextJump(place);
+        return next > 0 ? Math.Max(stop, _course.Jumps[next - 1].BackLimit - 0.1f) : stop;
     }
 
     /// <returns>Whether the horse jumped.</returns>
@@ -230,7 +251,17 @@ internal sealed class SimulatedRide
             Busy = 1.5f;
             return false;
         }
-        if (jump.StrengthNeeded(State.Pace) > State.Strength || _random.NextDouble() < jump.ChanceOfMissing(State.Pace))
+        var flight = jump.Try(State.Pace, State.Strength);
+        var isMissed = _random.NextDouble() < flight.ChanceOfMissing;
+        if (isMissed && flight.Falls)
+        {
+            Falls++;
+            Note($"FALLS over it, needs {jump.StrengthNeeded(State.Pace)}");
+            State = new RideState(jump.AfterFall, Pace.Stand, Math.Max(0.1f, State.Strength - cost));
+            (Busy, _flight, _clear) = (RideRules.FallSeconds, RideRules.FallSeconds, 0f);
+            return true;
+        }
+        if (isMissed)
         {
             Knocks++;
             Note($"KNOCK needs {jump.StrengthNeeded(State.Pace)}");

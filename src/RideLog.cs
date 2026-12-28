@@ -99,12 +99,14 @@ internal sealed class RideLog
     {
         var strength = _modelStrength;
         var gait = _ride.currentGait;
-        _modelStrength -= FenceReader.Read(obstacle, 0f).Cost((Pace)(int)gait, strength);
-        var window = Fence.Of(obstacle.name).Window((Pace)(int)gait);
+        var jump = FenceReader.Read(obstacle, 0f);
+        _modelStrength -= jump.Cost((Pace)(int)gait, strength);
+        var flight = jump.Try((Pace)(int)gait, strength);
+        var window = flight.Key;
         var timing = seconds < window.Earliest ? "early" : seconds > window.Latest ? "late" : "good";
         Event(
             "jump",
-            FormattableString.Invariant($"{timing} offset={seconds:F2} gait={gait} strength={strength:F0} window={window.Earliest:F2}..{window.Latest:F2} obstacle={obstacle.name.Replace(' ', '_')}")
+            FormattableString.Invariant($"{timing} offset={seconds:F2} gait={gait} strength={strength:F0} window={window.Earliest:F2}..{window.Latest:F2} clears={flight.IsClean} obstacle={obstacle.name.Replace(' ', '_')}")
         );
     }
 

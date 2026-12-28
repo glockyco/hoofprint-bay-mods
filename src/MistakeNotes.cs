@@ -37,7 +37,7 @@ internal sealed class MistakeNotes
             var onBar = watch.OnBar(jumped, lengthOnBar);
             _jumpedAt = Time.time;
             _last = new Attempt(jumped, NumberOf(onBar), onBar, watch.JumpedAfter, watch.State.Pace, watch.Before.Strength);
-            _timings.Add(watch.JumpedAfter, Fence.Of(jumped.name).Window(watch.State.Pace));
+            _timings.Add(watch.JumpedAfter, FenceReader.Read(jumped, 0f).Try(watch.State.Pace, watch.Before.Strength).Key);
             _log?.AddJump(jumped, watch.JumpedAfter);
         }
 
@@ -101,16 +101,16 @@ internal sealed class MistakeNotes
     {
         var (pace, strength) = (attempt.Pace, attempt.Strength);
         var jump = FenceReader.Read(attempt.Obstacle, 0f);
-        var window = Fence.Of(attempt.Obstacle.name).Window(pace);
+        var flight = jump.Try(pace, strength);
         var cost = jump.Cost(pace, strength);
         var needed = jump.StrengthNeeded(pace);
         var problem = new JumpAttempt(
             refused,
             keyPressed,
             attempt.Offset,
-            window.Earliest,
-            window.Latest,
-            ClearsNow: strength >= cost && needed <= strength,
+            flight.Key.Earliest,
+            flight.Key.Latest,
+            ClearsNow: strength >= cost && flight.IsClean,
             ClearsWhenStrong: !float.IsPositiveInfinity(needed),
             Confident: _ride.horse.Data.trust >= RideRules.ConfidentTrust
         ).Problem;

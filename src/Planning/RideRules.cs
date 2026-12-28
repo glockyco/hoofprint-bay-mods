@@ -107,6 +107,10 @@ internal static class RideRules
     /// </summary>
     public static float ClearSeconds(int airtime) => FlightSeconds(airtime) + 0.2f;
 
+    /// <summary>A horse that falls over a fence gets up this long after the take-off and at least this far behind it.</summary>
+    public const float FallSeconds = 2.5f;
+    public const float FallsBehind = 1.5f;
+
     /// <summary>
     /// Until a key may be pressed after a take-off. The horse ignores keys in the air, and the change
     /// must not take effect before the hind legs are clear, even if the rider is a little early.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read each fence and work out when the jump key clears it, and write src/Planning/Fences.tsv.
+"""Read which jumps clear each fence, and when to press the key for them, and write src/Planning/Fences.tsv.
 
     uv run --with UnityPy python tools/read_fences.py GAME_FOLDER
 
@@ -21,14 +21,13 @@ import zlib
 import UnityPy
 
 SLOPES = (0, -4, 4)
-SPEED = {"TROT": 2.5, "CANTER": 4.25, "GALLOP": 6.5}
-PACES = {3: "TROT", 4: "CANTER", 5: "GALLOP"}
-# The highest and longest jump of a strong horse at each pace, as in RideRules.Reach.
-LIMITS = {"TROT": (120, 4), "CANTER": (150, 8), "GALLOP": (90, 8)}
+SPEED = {"WALK": 1.0, "TROT": 2.5, "CANTER": 4.25, "GALLOP": 6.5}
 # Measured from recorded jumps: the front of the horse and its height above the ground, both from its
 # own position, and the seconds by which the animation lags behind the key.
 HORSE_FRONT = 0.62
 HORSE_HEIGHT = 0.94
+# From a horse that backs up to the part of a fence behind it that stops it, also from recorded rides.
+HORSE_REAR = 1.0
 ANIMATION_LAG = 0.04
 BOXES = {zlib.crc32(p.encode()): p for p in ("HLP_Horse", "HLP_Horse/ColliderLegsFront", "HLP_Horse/ColliderLegsBack")}
 TRIGGERS = ("JumpoffWTC", "JumpoffGallop", "Refusal")
@@ -123,7 +122,7 @@ def read_jumps(env):
 
 
 def read_fences(env):
-    """Name to (height, airtime, paces, shapes, take-off triggers) for each kind of fence."""
+    """Name to (height, airtime, extra cost, shapes, take-off triggers, solid shapes) for each kind of fence."""
     managers = [o for o in env.objects if o.type.name == "TagManager"]
     tags = managers[0].read_typetree()["tags"]
     fences = {}
@@ -136,7 +135,7 @@ def read_fences(env):
         script = next((c for c in components if c.type.name == "MonoBehaviour" and is_obstacle(c)), None)
         if name in fences or script is None:
             continue
-        shapes, triggers = [], {}
+        shapes, triggers, solid = [], {}, []
 
         def visit(transform, x, y, scale):
             part = transform.m_GameObject.read()
@@ -148,6 +147,8 @@ def read_fences(env):
                     dx, dy = tree["m_Offset"]["x"], tree["m_Offset"]["y"]
                     for path in tree["m_Points"]["m_Paths"]:
                         shapes.append([(x + scale * (p["x"] + dx), y + scale * (p["y"] + dy)) for p in path])
+                        if tag == "Solid":
+                            solid.append(shapes[-1])
                 elif kind == "BoxCollider2D" and tag in TRIGGERS:
                     tree = entry.component.deref().read_typetree()
                     triggers[tag] = x + scale * (tree["m_Offset"]["x"] - tree["m_Size"]["x"] / 2)
@@ -156,7 +157,7 @@ def read_fences(env):
                 visit(child, x + scale * child.m_LocalPosition.x, y + scale * child.m_LocalPosition.y, scale * child.m_LocalScale.x)
 
         visit(next(c for c in components if c.type.name == "Transform").read(), 0, 0, 1)
-        fences[name] = (*obstacle_fields(script), shapes, triggers)
+        fences[name] = (*obstacle_fields(script), shapes, triggers, solid)
     return fences
 
 
@@ -170,7 +171,7 @@ def is_obstacle(pointer):
 
 
 def obstacle_fields(pointer):
-    """The ideal height and airtime of the jump, and the paces that suit the fence.
+    """The ideal height and airtime of the jump, and its extra cost.
 
     The build has no field layout for its own scripts. The numbers follow two lists of varying length,
     so this looks for the only place where airtime, height, extra cost and paces are all plausible.
@@ -182,12 +183,11 @@ def obstacle_fields(pointer):
         count = words[i + 14]
         paces = words[i + 15 : i + 15 + count] if 0 <= count <= 4 else (0,)
         if 4 <= airtime <= 8 and height in range(30, 151, 30) and 0 <= extra <= 2 and all(2 <= pace <= 5 for pace in paces):
-            return height, airtime, paces
+            return height, airtime, extra
     raise ValueError("no plausible jump in the obstacle's data")
 
 
-def clears(jump, fence, pace, seconds, slope):
-    height, airtime, _, shapes, triggers = fence
+def clears(jump, shapes, triggers, pace, seconds, slope):
     flight = max(5.0, SPEED[pace])
     start = triggers["JumpoffGallop" if pace == "GALLOP" else "JumpoffWTC"] - HORSE_FRONT + seconds * SPEED[pace]
     for time, front, back in jump:
@@ -201,18 +201,31 @@ def clears(jump, fence, pace, seconds, slope):
     return True
 
 
-def window(task):
-    """The clean stretch around the take-off point that holds on every slope, in hundredths of a second."""
-    jump, name, fence, pace = task
-    clean = [i for i in range(-40, 31) if all(clears(jump, fence, pace, i / 100, slope) for slope in SLOPES)]
-    if not clean:
-        return None
-    low = high = min(clean, key=abs)
+def reach(pace, extra):
+    """The highest and longest jumps a horse makes at a pace, from a weak one to a strong one, as in RideRules.Reach."""
+    jumps = {"WALK": [(60, 4)], "TROT": [(60, 4), (90, 4), (120, 4)], "CANTER": [(90, 4), (120, 6), (150, 8)], "GALLOP": [(60, 4), (90, 8)]}[pace]
+    return [(height - 30 if extra >= 2 else height, airtime) for height, airtime in jumps]
+
+
+def flight(task):
+    """What becomes of one jump over a fence: the moments that clear it, if any, and what happens otherwise.
+
+    The moments are the clean stretch around the take-off point that holds on every slope, in hundredths
+    of a second. A part that is not solid drops when the horse touches it. A solid one makes it fall.
+    """
+    jump, name, size, fence, pace = task
+    _, _, _, shapes, triggers, solid = fence
+    clean = [i for i in range(-40, 31) if all(clears(jump, shapes, triggers, pace, i / 100, slope) for slope in SLOPES)]
+    low = high = min(clean, key=abs) if clean else 0
     while low - 1 in clean:
         low -= 1
     while high + 1 in clean:
         high += 1
-    return name, pace, low, high
+    # A careful rider who misses the stretch does so by a little.
+    missed = (low - 5, high + 5) if clean else (0,)
+    falls = bool(solid) and not all(clears(jump, solid, triggers, pace, i / 100, 0) for i in missed)
+    window = f"{low}:{high}:" if clean else ""
+    return name, pace, f"{size[0]}x{size[1]}:{window}{'fall' if falls else 'knock'}"
 
 
 def main():
@@ -226,19 +239,23 @@ def main():
         # The ground changes its height at a bank, which this calculation does not know.
         if re.search("Bank|JumpUp|Drop", name):
             continue
-        height, airtime, paces = fence[:3]
-        for pace in (PACES[p] for p in sorted(paces) if p in PACES):
-            if height <= LIMITS[pace][0] and airtime <= LIMITS[pace][1]:
-                tasks.append((jumps[height, airtime], name, fence, pace))
+        # The game never jumps higher or longer than the fence asks for.
+        for pace in SPEED:
+            for size in sorted({(min(height, fence[0]), min(airtime, fence[1])) for height, airtime in reach(pace, fence[2])}):
+                tasks.append((jumps[size], name, size, fence, pace))
     with multiprocessing.get_context("fork").Pool() as pool:
-        windows = {(name, pace): f"{low}:{high}" for name, pace, low, high in filter(None, pool.map(window, tasks))}
+        flights = collections.defaultdict(list)
+        for name, pace, text in pool.map(flight, tasks):
+            flights[name, pace].append(text)
     target = os.path.join(os.path.dirname(__file__), "..", "src", "Planning", "Fences.tsv")
     with open(target, "w", encoding="utf-8") as file:
         for name, fence in sorted(fences.items()):
             # Where the horse has to be, measured from the fence.
             places = (f"{fence[4][trigger] - HORSE_FRONT:.2f}" for trigger in TRIGGERS)
-            print(name, *places, *(windows.get((name, pace), "-") for pace in PACES.values()), sep="\t", file=file)
-    print(f"{len(fences)} fences, {len(windows)} windows for {len({name for name, _ in windows})} of them")
+            paces = (",".join(flights[name, pace]) or "-" for pace in SPEED)
+            room = max(x for shape in fence[3] for x, _ in shape) + HORSE_REAR if fence[3] else 1.5
+            print(name, "solid" if fence[5] else "loose", *places, f"{room:.2f}", *paces, sep="\t", file=file)
+    print(f"{len(fences)} fences, {len(tasks)} jumps")
 
 
 if __name__ == "__main__":

@@ -29,7 +29,8 @@ internal sealed class RideSession
     private float _messageUntil;
     private readonly SteadyChoice _steady = new();
     private readonly FearGuide _fearGuide = new();
-    private bool _balks;
+    private readonly UnheededHints _unheeded = new();
+    private HintKind _shown;
     private int _presses = 1;
     private Fork? _comparedFork;
     private bool _comparedAlternate;
@@ -66,14 +67,24 @@ internal sealed class RideSession
             ShowReview();
             return;
         }
-        // Before its first step the horse is about to trot off.
-        var ahead = Plugin.Pace.Value && _ride.selectedCourse.mode != SidescrollerMode.WALKING
-            ? _plan.Guide.Changes(_watch.Soon, _watch.Busy, TrackAhead.Seconds)
-            : new List<PaceChange>();
+        var ahead = Plugin.Pace.Value ? _plan.Guide.Changes(_watch.Soon, _watch.Busy, TrackAhead.Seconds) : new List<PaceChange>();
+        if (_ride.selectedCourse.mode == SidescrollerMode.WALKING)
+            LeaveThePaceToThePlayer(ahead);
         var isSlowingDown = ShowHint(ahead);
         ShowStrip(ahead);
         _praiseMark.Update(Plugin.Praise.Value && Plugin.Help.Value == HelpLevel.Full);
         ShowForecast(isSlowingDown);
+    }
+
+    /// <summary>On foot there is nothing to win by pace, so only a horse that stands gets a hint, to walk on.</summary>
+    private void LeaveThePaceToThePlayer(List<PaceChange> ahead)
+    {
+        if (ahead.Count > 1)
+            ahead.RemoveRange(1, ahead.Count - 1);
+        if (ahead.Count > 0 && _watch.Soon.Pace <= Pace.Stand && ahead[0].Pace >= Pace.Walk)
+            ahead[0] = ahead[0] with { Pace = Pace.Walk };
+        else
+            ahead.Clear();
     }
 
     /// <summary>The player went away before the ride ended.</summary>
@@ -83,13 +94,15 @@ internal sealed class RideSession
     private bool ShowHint(List<PaceChange> ahead)
     {
         var full = Plugin.Help.Value == HelpLevel.Full;
-        var canAct = Plugin.Help.Value != HelpLevel.Off && !_ride.isPaused && _ride.allowPlayerInput && !_ride.isFalling;
+        var canAct = Plugin.Help.Value != HelpLevel.Off && !_ride.isPaused && _ride.allowPlayerInput && !_ride.isFalling && !_watch.IsBalking;
         var fear = full && Plugin.ScaryThings.Value ? _fearGuide.Look(_ride) : default;
-        _balks = canAct && fear.Balks;
         // The last key has not taken effect yet, and another one would only add stress.
         if (fear.Hint == HintKind.Faster && _watch.Soon.Pace >= Pace.Walk)
             fear = fear with { Hint = HintKind.None };
         var change = _plan.Guide.Hint(_watch.Soon, _watch.Busy, ahead);
+        // The plan is just being made anew without a way back.
+        if (change is { Pace: Pace.BackUp } && _watch.WayBack.IsNewTo(_plan.Now.Course, _watch.State.Place))
+            change = null;
         var jumpSeconds = JumpSeconds();
         var demands = new Demands(
             fear.IsScared,
@@ -102,9 +115,12 @@ internal sealed class RideSession
             _watch.Busy > 0f,
             full && Plugin.Paths.Value && AdvantageOfOtherPath() != PathAdvantage.None
         );
-        if (_steady.Want(canAct ? HintChoice.Choose(demands) : HintKind.None, Time.time))
+        var wanted = canAct ? HintChoice.Choose(demands) : HintKind.None;
+        if (_unheeded.AreFutile(_watch.State.Place, _watch.State.Pace, Time.time, HasFollowed()) && wanted is HintKind.Faster or HintKind.Slower or HintKind.BackUp)
+            wanted = HintKind.None;
+        if (_steady.Want(wanted, Time.time))
             _presses = _ride.numTapsRequiredForGaitChange;
-        var kind = _steady.At(Time.time);
+        var kind = _shown = _steady.At(Time.time);
 
         var (detail, reason) = ("", "");
         if (kind is HintKind.Faster or HintKind.Slower or HintKind.BackUp)
@@ -132,6 +148,15 @@ internal sealed class RideSession
         _log?.Shown(kind, kind != HintKind.Jump || progress >= 1f, detail, reason);
         return kind == HintKind.Slower;
     }
+
+    /// <summary>Whether the player has just pressed the key of the hint for a pace.</summary>
+    private bool HasFollowed() =>
+        _shown switch
+        {
+            HintKind.Faster => _ride.inputRidingFaster.action.WasPressedThisFrame(),
+            HintKind.Slower or HintKind.BackUp => _ride.inputRidingSlower.action.WasPressedThisFrame(),
+            _ => false,
+        };
 
     /// <summary>Until the jump key is due. A horse that would refuse anyway gets no such hint, because each try costs it trust.</summary>
     private float JumpSeconds() =>
@@ -240,7 +265,7 @@ internal sealed class RideSession
     {
         if (Time.time < _messageUntil)
             _forecast.ShowOnly(Texts.HelpChanged(Plugin.Help.Value));
-        else if (_balks)
+        else if (_watch.IsBalking && Plugin.Help.Value == HelpLevel.Full)
             _forecast.ShowOnly(Texts.Balks);
         else if (Plugin.Help.Value != HelpLevel.Full || !Plugin.Forecast.Value)
             _forecast.ShowOnly("");

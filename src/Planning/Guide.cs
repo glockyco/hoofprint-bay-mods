@@ -150,6 +150,8 @@ internal sealed class Guide
             if (state.Pace >= Pace.Walk && next < _course.Jumps.Count && state.Place >= _course.Jumps[next].TakeOffAt(state.Pace))
             {
                 var jump = _course.Jumps[next++];
+                if (jump.Try(state.Pace, state.Strength) is { IsClean: false, Falls: true })
+                    break;
                 state = state with { Strength = state.Strength - jump.Cost(state.Pace, state.Strength) };
                 busySeconds = RideRules.ReadySeconds(jump.Airtime, _rider.Trust);
             }

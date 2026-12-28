@@ -123,7 +123,7 @@ internal sealed class CourseLayout
             _isCompetition ? PaceGoal.Fastest
             : TimeLimit > 0f ? PaceGoal.WithinLimit
             : PaceGoal.Free;
-        var fastest = _course.mode == SidescrollerMode.LUNGEING ? Pace.Canter : Pace.Gallop;
+        var fastest = _course.mode == SidescrollerMode.WALKING ? Pace.Canter : Pace.Gallop;
         return new Course(_length, goal, TimeLimit, jumps, gates, _scares, fastest, _course.isEquitation);
     }
 

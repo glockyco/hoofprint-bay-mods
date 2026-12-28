@@ -75,7 +75,7 @@ internal static class RideForecast
                 slow++;
             if (ride.Refusals >= RideRules.FailingRefusals)
                 refused++;
-            if (ride.Knocks >= RideRules.FailingKnocks)
+            if (ride.Knocks >= RideRules.FailingKnocks || ride.Falls >= RideRules.FailingFalls)
                 knocked++;
         }
         times.Sort();

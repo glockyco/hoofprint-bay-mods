@@ -21,61 +21,53 @@ internal enum PaceGoal
 /// <param name="Place">Metres from the start to the fence.</param>
 /// <param name="Height">The height and the airtime of the jump that clears it.</param>
 /// <param name="Extra">Additional strength it costs.</param>
-/// <param name="Suited">The paces it is made for, as bits. None means that any will do.</param>
-/// <param name="TakeOff">From the fence to where the horse has to be at the take-off, negative.</param>
-/// <param name="GallopTakeOff">The same at a gallop.</param>
-/// <param name="Refusal">From the fence to where a horse that has not jumped refuses.</param>
-/// <param name="Room">The seconds in which the jump key clears the fence.</param>
-/// <param name="GallopRoom">The same at a gallop.</param>
-internal readonly record struct Jump(
-    float Place,
-    int Height,
-    int Airtime,
-    int Extra,
-    int Suited,
-    float TakeOff,
-    float GallopTakeOff,
-    float Refusal,
-    float Room,
-    float GallopRoom
-)
+/// <param name="Fence">What the game's files say about this kind of fence.</param>
+internal readonly record struct Jump(float Place, int Height, int Airtime, int Extra, Fence Fence)
 {
-    public float TakeOffAt(Pace pace) => Place + (pace >= Pace.Gallop ? GallopTakeOff : TakeOff);
+    /// <summary>Where on the track a horse that has not jumped refuses.</summary>
+    public float RefusedAt => Place + Fence.Refusal;
 
-    /// <summary>The chance that a careful rider misses the moment, which only a short one makes likely.</summary>
-    public float ChanceOfMissing(Pace pace)
-    {
-        const float enoughRoom = 0.2f;
-        return Math.Clamp((enoughRoom - (pace >= Pace.Gallop ? GallopRoom : Room)) * 2.5f, 0f, 1f);
-    }
+    /// <summary>The nearest place behind the fence that a horse can back up to.</summary>
+    public float BackLimit => Place + Fence.RoomBehind;
+
+    /// <summary>Where a horse that has fallen over the fence gets up.</summary>
+    public float AfterFall => Place + Math.Max(RideRules.FallsBehind, Fence.RoomBehind);
+
+    public float TakeOffAt(Pace pace) => Place + (pace >= Pace.Gallop ? Fence.GallopTakeOff : Fence.TakeOff);
 
     /// <summary>Whether a horse at this pace refuses the fence in any case. Only small ones go from a walk.</summary>
     public bool IsRefusedAt(Pace pace) => pace <= Pace.Walk && (Height > 60 || Airtime > 4);
 
-    public bool Suits(Pace pace) => Suited == 0 || (Suited & (1 << (int)pace)) != 0;
+    /// <summary>What becomes of the jump that a horse makes at a pace with the strength at hand.</summary>
+    public Flight Try(Pace pace, float strength)
+    {
+        var (height, airtime) = Size(pace, strength);
+        return Fence.Try(pace, height, airtime, isFull: height == Height && airtime == Airtime);
+    }
 
-    /// <summary>The least strength that clears the fence at a pace, or infinity.</summary>
+    /// <summary>The least strength with which a careful rider clears the fence at a pace, or infinity.</summary>
     public float StrengthNeeded(Pace pace)
     {
-        if (!Suits(pace))
+        if (IsRefusedAt(pace))
             return float.PositiveInfinity;
-        return Clears(pace, 0f) ? 0f
-            : Clears(pace, RideRules.FairStrength) ? RideRules.FairStrength
-            : Clears(pace, RideRules.FullStrength) ? RideRules.FullStrength
+        return Try(pace, 0f).IsClean ? 0f
+            : Try(pace, RideRules.FairStrength).IsClean ? RideRules.FairStrength
+            : Try(pace, RideRules.FullStrength).IsClean ? RideRules.FullStrength
             : float.PositiveInfinity;
     }
 
     /// <summary>The strength the jump costs. A horse that cannot jump high enough pays only for the jump it makes.</summary>
     public int Cost(Pace pace, float strength)
     {
-        var (height, airtime) = RideRules.Reach(pace, strength, Extra);
-        return RideRules.CostOfJump(Math.Min(height, Height), Math.Min(airtime, Airtime), Extra);
+        var (height, airtime) = Size(pace, strength);
+        return RideRules.CostOfJump(height, airtime, Extra);
     }
 
-    private bool Clears(Pace pace, float strength)
+    /// <summary>The horse jumps as high and as long as the fence asks for, or as it can.</summary>
+    private (int Height, int Airtime) Size(Pace pace, float strength)
     {
         var (height, airtime) = RideRules.Reach(pace, strength, Extra);
-        return Height <= height && Airtime <= airtime;
+        return (Math.Min(height, Height), Math.Min(airtime, Airtime));
     }
 }
 
@@ -84,7 +76,7 @@ internal readonly record struct Gate(float Place, Pace Pace);
 
 /// <summary>Everything about a course that matters for the ride, in metres the horse really covers.</summary>
 /// <param name="TimeLimit">In seconds, or 0 without a limit.</param>
-/// <param name="Fastest">The fastest pace the ride allows. A horse on a lunge does not gallop.</param>
+/// <param name="Fastest">The fastest pace the ride allows. A horse that is led does not gallop.</param>
 /// <param name="HoldsGatePace">
 /// In a Caprilli test the pace of a gate counts all the way to the next one. Elsewhere only the passage counts.
 /// </param>
@@ -99,6 +91,9 @@ internal sealed record Course(
     bool HoldsGatePace = false
 )
 {
+    /// <summary>Something behind the horse has stopped it here when it backed up, or 0.</summary>
+    public float StopsAt { get; init; }
+
     /// <summary>The number of the first jump that is not behind a place.</summary>
     public int NextJump(float place)
     {
@@ -146,7 +141,7 @@ internal sealed record Course(
         var text = new StringBuilder();
         text.Append(FormattableString.Invariant($"course\t{Length:F1}\t{Goal}\t{TimeLimit:F0}\t{Fastest}\t{HoldsGatePace}\n"));
         foreach (var jump in Jumps)
-            text.Append(FormattableString.Invariant($"jump\t{jump.Place:F2}\t{jump.Height}\t{jump.Airtime}\t{jump.Extra}\t{jump.Suited}\t{jump.TakeOff:F2}\t{jump.GallopTakeOff:F2}\t{jump.Refusal:F2}\t{jump.Room:F2}\t{jump.GallopRoom:F2}\n"));
+            text.Append(FormattableString.Invariant($"jump\t{jump.Place:F2}\t{jump.Height}\t{jump.Airtime}\t{jump.Extra}\t{jump.Fence.Name}\n"));
         foreach (var gate in Gates)
             text.Append(FormattableString.Invariant($"gate\t{gate.Place:F1}\t{gate.Pace}\n"));
         foreach (var scare in Scares)
@@ -166,7 +161,7 @@ internal sealed record Course(
             if (part[0] == "course")
                 head = part;
             else if (part[0] == "jump")
-                jumps.Add(new Jump(Number(part[1]), (int)Number(part[2]), (int)Number(part[3]), (int)Number(part[4]), (int)Number(part[5]), Number(part[6]), Number(part[7]), Number(part[8]), Number(part[9]), Number(part[10])));
+                jumps.Add(new Jump(Number(part[1]), (int)Number(part[2]), (int)Number(part[3]), (int)Number(part[4]), Fence.Of(part[5])));
             else if (part[0] == "gate")
                 gates.Add(new Gate(Number(part[1]), Enum.Parse<Pace>(part[2])));
             else if (part[0] == "scare")

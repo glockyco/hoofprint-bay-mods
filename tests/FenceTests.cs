@@ -4,23 +4,45 @@ namespace RidingPrompts.Tests;
 
 public sealed class FenceTests
 {
+    /// <summary>In a recorded ride the key came 0.1 s after the hint, too late for the water at a gallop.</summary>
     [Theory]
-    [InlineData("RidingObstacle Forest Water 200(Clone)")]
-    [InlineData("RidingObstacle Forest Water 200 (1)")]
-    public void WaterNeedsALaterKeyThanAFence(string water)
+    [InlineData("Forest Water 200", 90, 4, "Gallop")]
+    [InlineData("Forest Stones 90", 120, 4, "Canter")]
+    [InlineData("Fence Vertical 100", 150, 6, "Canter")]
+    public void APromptRiderIsInTime(string name, int height, int airtime, string pace)
     {
-        var fence = Fence.Of("RidingObstacle Fence Vertical 60(Clone)").Window(Pace.Gallop);
+        var window = new Jump(0f, height, airtime, 0, Fence.Of(name)).Try(System.Enum.Parse<Pace>(pace), 60f).Key;
 
-        Assert.True(Fence.Of(water).Window(Pace.Gallop).Cue > fence.Cue + 0.05f);
+        Assert.InRange(window.Cue, window.Earliest + 0.01f, window.Latest - 0.12f);
     }
 
     [Fact]
     public void AnUnknownFenceGetsTheUsualValues()
     {
-        var unknown = Fence.Of("RidingObstacle Moon Crater 900(Clone)");
-        var window = unknown.Window(Pace.Canter);
+        var unknown = new Jump(0f, 90, 4, 0, Fence.Of("RidingObstacle Moon Crater 900(Clone)"));
 
-        Assert.InRange(unknown.TakeOff, -3f, -2f);
-        Assert.InRange(window.Cue, window.Earliest, window.Latest);
+        Assert.InRange(unknown.TakeOffAt(Pace.Canter), -3f, -2f);
+        Assert.True(unknown.Try(Pace.Canter, 60f).IsClean);
+        Assert.False(unknown.Try(Pace.Trot, 5f).IsClean);
+    }
+
+    /// <summary>Seen in recorded rides of horses with little strength.</summary>
+    [Theory]
+    [InlineData("CrossCountry Vertical 100", 150, 6, "Canter", 16f, "clean")]
+    [InlineData("CrossCountry Vertical 100", 150, 6, "Canter", 9f, "fall")]
+    [InlineData("CrossCountry Vertical 100", 150, 6, "Trot", 14f, "fall")]
+    [InlineData("CrossCountry Tripplebar 90", 150, 6, "Canter", 24f, "clean")]
+    [InlineData("CrossCountry Oxer 90", 150, 8, "Trot", 21f, "fall")]
+    [InlineData("Forest Watergulley 200", 90, 6, "Gallop", 17f, "clean")]
+    [InlineData("Forest Watergulley 200", 90, 6, "Gallop", 9f, "fall")]
+    [InlineData("Forest Logpile 75", 120, 6, "Canter", 15f, "clean")]
+    [InlineData("Forest Stones 90", 120, 4, "Trot", 9f, "knock")]
+    [InlineData("Fence Vertical 100", 150, 6, "Canter", 52f, "clean")]
+    [InlineData("Fence Vertical 100", 150, 6, "Gallop", 60f, "knock")]
+    public void TheShapeOfTheFenceDecides(string name, int height, int airtime, string pace, float strength, string outcome)
+    {
+        var flight = new Jump(0f, height, airtime, 0, Fence.Of($"RidingObstacle {name}(Clone)")).Try(System.Enum.Parse<Pace>(pace), strength);
+
+        Assert.Equal(outcome, flight.IsClean ? "clean" : flight.Falls ? "fall" : "knock");
     }
 }

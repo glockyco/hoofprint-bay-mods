@@ -35,6 +35,9 @@ internal sealed class RideWatch
     /// <summary>The same with the pace that the horse is about to have, because the player has already pressed the key.</summary>
     public RideState Soon => Time.time < RidePrompts.PaceChangeDue ? State with { Pace = RidePrompts.PaceAskedFor } : State;
 
+    /// <summary>Where the horse was stopped when it backed up.</summary>
+    public WayBack WayBack { get; } = new();
+
     /// <summary>The metres by which the track differs from the plan. Large values mean a wrong plan.</summary>
     public float Correction => _correction;
 
@@ -52,6 +55,9 @@ internal sealed class RideWatch
 
     /// <summary>The seconds until the horse can change its pace without falling.</summary>
     public float Busy => Math.Max(_ride.isJumping || _ride.isFalling ? 0.1f : 0f, _obeysFrom - Time.time);
+
+    /// <summary>The horse refuses, balks or stops by itself, and ignores all keys. The game marks it as jumping, although it stands.</summary>
+    public bool IsBalking => _ride.isJumping && _ride.currentGait <= Gait.STAND;
 
     public float SecondsSinceStart => _ride.timestampCourseStart > 0f ? Time.time - _ride.timestampCourseStart : 0f;
 
@@ -80,6 +86,7 @@ internal sealed class RideWatch
         if (Next != null)
             Correct(course, covered);
         State = new RideState(Math.Max(0f, covered + _correction), (Pace)(int)_ride.currentGait, _ride.currentStrength);
+        WayBack.Update(State, Soon.Pace);
     }
 
     /// <summary>The seconds until the key for an obstacle is due, at the present pace.</summary>
@@ -87,7 +94,7 @@ internal sealed class RideWatch
     {
         var gait = _ride.currentGait >= Gait.WALK ? _ride.currentGait : Gait.TROT;
         var speed = _ride.currentGait >= Gait.WALK && _ride.movementSpeed > 0f ? _ride.movementSpeed : RideRules.Speed(Pace.Trot);
-        return _timing.DistanceToTakeOff(obstacle, gait) / speed + Fence.Of(obstacle.name).Window((Pace)(int)gait).Cue;
+        return _timing.DistanceToTakeOff(obstacle, gait) / speed + FenceReader.Read(obstacle, 0f).Try((Pace)(int)gait, _ride.currentStrength).Key.Cue;
     }
 
     /// <summary>The obstacles in front of the horse, nearest first, as far as the track stands.</summary>

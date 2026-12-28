@@ -4,8 +4,7 @@ namespace RidingPrompts;
 
 /// <summary>What the rider can do about a scary thing now.</summary>
 /// <param name="IsScared">Only this counts now, even if there is nothing to press.</param>
-/// <param name="Balks">The horse ignores all keys for a moment.</param>
-internal readonly record struct FearAdvice(bool IsScared, HintKind Hint, string Reason, bool Balks = false);
+internal readonly record struct FearAdvice(bool IsScared, HintKind Hint, string Reason);
 
 /// <summary>
 /// What helps with a scary thing. A worried horse can walk past it, but a panicking one cannot. While
@@ -23,10 +22,6 @@ internal sealed class FearGuide
     public FearAdvice Look(Sidescroller ride)
     {
         var horse = ride.horse;
-        // The game marks a horse that balks or refuses as jumping, although it stands.
-        if (ride.isJumping && ride.currentGait <= Gait.STAND)
-            return new(true, HintKind.None, "", Balks: true);
-
         var thing = horse.currentlyScaryThing;
         var isNear = thing != null && thing.isActive && thing.area is Area.Notice or Area.Worry or Area.Overwhelming;
         if (horse.stressLevel <= SimulatedFear.CalmStress)
