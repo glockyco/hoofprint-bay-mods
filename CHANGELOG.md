@@ -9,4 +9,4 @@ First version, for Horses of Hoofprint Bay 1.0.5.
 - The strength left at the finish, and warnings when the horse needs to slow down or the time gets tight.
 - The chance to finish for each horse and course before you start, and how much strength would be enough if it is low.
 - After the ride, a list of the jumps that went wrong and why.
-- A section in the game's settings to turn each kind of hint off. F8 switches between full help, jumps only and off.
+- A section in the game's settings to turn each kind of hint off. F9 switches between full help, jumps only and off.

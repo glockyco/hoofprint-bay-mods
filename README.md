@@ -17,7 +17,7 @@ To update the mod, replace `RidingPrompts.dll`. To remove it, delete the folder 
 
 ## Use
 
-Press **F8** during a ride to switch between full help, jumps only and off.
+Press **F9** during a ride to switch between full help, jumps only and off.
 
 ### Choosing a horse and a course
 
@@ -62,7 +62,7 @@ The button that corrects the student lights up.
 
 ## Settings
 
-Open the game's settings and scroll down to **Riding Prompts**. You can choose the help level there and turn off each kind of hint. To use another key than F8, edit `HelpKey` in `BepInEx/config/glockyco.hoofprintbay.ridingprompts.cfg`.
+Open the game's settings and scroll down to **Riding Prompts**. You can choose the help level there and turn off each kind of hint. To use another key than F9, edit `SwitchHelpKey` in `BepInEx/config/glockyco.hoofprintbay.ridingprompts.cfg`.
 
 The names of paces and actions appear in the language of the game. The mod's own words are in German when the game is, and in English otherwise.
 

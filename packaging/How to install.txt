@@ -27,7 +27,7 @@ If nothing appears, check that winhttp.dll is right next to "Horses of Hoofprint
 
 PLAY
 
-Ride as you like and follow the hints as far as they help you. F8 switches between full help, jumps only and no help. On some laptops you have to hold Fn as well. You can turn off each kind of hint in the game's settings, at the bottom under "Riding Prompts".
+Ride as you like and follow the hints as far as they help you. F9 switches between full help, jumps only and no help. On some laptops you have to hold Fn as well. You can turn off each kind of hint in the game's settings, at the bottom under "Riding Prompts".
 
 
 SEND US YOUR RIDES

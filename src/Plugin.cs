@@ -48,7 +48,7 @@ public sealed class Plugin : BasePlugin
 
         ComingUp = Config.Bind("Display", "ComingUp", true, "Show all jumps on the track bar, and the next five seconds on a strip below it.");
         Help = Config.Bind("Display", "Help", HelpLevel.Full, "How much help to show: Full, JumpsOnly or Off.");
-        HelpKey = Config.Bind("Display", "HelpKey", Key.F8, "The key that switches between the help levels during a ride.");
+        HelpKey = Config.Bind("Display", "SwitchHelpKey", Key.F9, "The key that switches between the help levels during a ride. The game itself uses F5, F7, F8, F10 and F11.");
         RideLog = Config.Bind("Debug", "RideLog", false, "Save the hints, key presses and mistakes of each ride to BepInEx/RidingPrompts.");
 
         ClassInjector.RegisterTypeInIl2Cpp<RidePrompts>();
