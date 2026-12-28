@@ -118,6 +118,7 @@ internal sealed class MistakeNotes
         {
             JumpProblem.TooEarly => Texts.Early(-attempt.Offset),
             JumpProblem.TooLate => Texts.Late(attempt.Offset),
+            JumpProblem.TooWeak when jump.StrengthNeeded(BestPace(jump)) <= strength => Texts.BetterPace(Lang.ge((Gait)(int)BestPace(jump))),
             JumpProblem.TooWeak => Texts.TooWeakForJump(Mathf.FloorToInt(strength), Mathf.CeilToInt(Math.Max(cost, needed))),
             JumpProblem.WrongPace => Texts.BetterPace(Lang.ge((Gait)(int)BestPace(jump))),
             JumpProblem.KeyNotPressed => Texts.KeyNotPressed,
@@ -126,14 +127,16 @@ internal sealed class MistakeNotes
         };
     }
 
-    /// <summary>The slowest pace at which a strong horse clears the jump. Canter jumps highest.</summary>
+    /// <summary>The pace that clears the jump with the least strength, and the slowest of these.</summary>
     private static Pace BestPace(in Jump jump)
     {
+        var (best, least) = (Pace.Canter, float.PositiveInfinity);
         for (var pace = Pace.Walk; pace <= Pace.Gallop; pace++)
         {
-            if (!float.IsPositiveInfinity(jump.StrengthNeeded(pace)))
-                return pace;
+            var needed = jump.StrengthNeeded(pace);
+            if (needed < least)
+                (best, least) = (pace, needed);
         }
-        return Pace.Canter;
+        return best;
     }
 }
