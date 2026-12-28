@@ -270,7 +270,7 @@ internal sealed class RideSession
         else if (Plugin.Help.Value != HelpLevel.Full || !Plugin.Forecast.Value)
             _forecast.ShowOnly("");
         else
-            _forecast.Update(_plan.Now, _plan.StrengthToFinish, _watch, isSlowingDown);
+            _forecast.Update(_plan.Now, _plan.WhatHelps, _watch, isSlowingDown);
     }
 
     private void ShowReview()

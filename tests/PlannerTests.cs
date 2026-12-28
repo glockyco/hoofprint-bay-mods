@@ -108,6 +108,25 @@ public sealed class StrengthToFinishTests : PlannerTests
     }
 }
 
+public sealed class CourseAdviceTests : PlannerTests
+{
+    [Fact]
+    public void AWeakAndTimidHorseLearnsWhatItIsMissing()
+    {
+        var course = Find("competition.crosscountryH");
+        var weak = new Rider(25f, 15f, 60f);
+        var outlook = Preparation.For(course, weak, 0f).Outlook;
+        var strong = new Rider(100f, 100f, 95f);
+
+        Assert.Equal(50, outlook.StrengthForJumps);
+        Assert.InRange(outlook.Mistakes, 3f, 9f);
+        Assert.True(Preparation.NeedsConfidence(course, weak));
+        Assert.InRange(Preparation.For(course, strong, 0f).Outlook.Mistakes, 0f, 1f);
+        Assert.False(Preparation.NeedsConfidence(course, strong));
+        Assert.False(Preparation.NeedsConfidence(Find("train.showjumping1"), weak));
+    }
+}
+
 public sealed class GateLessonTests : PlannerTests
 {
     /// <summary>The time a change of pace takes depends on trust, so an error may show at one value only.</summary>

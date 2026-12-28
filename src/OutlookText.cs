@@ -2,6 +2,11 @@ using UnityEngine;
 
 namespace RidingPrompts;
 
+/// <summary>What a horse is missing for a course.</summary>
+/// <param name="Strength">The strength that would make a likely failure a likely success, or null.</param>
+/// <param name="Confidence">It would do clearly better if it were not frightened.</param>
+internal readonly record struct WhatHelps(int? Strength, bool Confidence);
+
 /// <summary>Puts the outlook on a ride into words, in the same way in the lists, on the card and during the ride.</summary>
 internal static class OutlookText
 {
@@ -36,14 +41,20 @@ internal static class OutlookText
     }
 
     /// <summary>What to expect before the start.</summary>
-    /// <param name="strengthToFinish">The strength that would make a likely failure a likely success, or null.</param>
-    public static string Card(in Outlook outlook, int? strengthToFinish)
+    public static string Card(in Outlook outlook, in WhatHelps whatHelps)
     {
         var card = Line(outlook);
         if (outlook.TimeLimit > 0f && !float.IsPositiveInfinity(outlook.Seconds))
             card += "\n" + Paint(TimeColor(outlook), Texts.UsualTime(Clock(outlook.Seconds), Clock(outlook.TimeLimit)));
-        if (strengthToFinish is { } strength)
+        var mistakes = Mathf.RoundToInt(outlook.Mistakes);
+        if (mistakes > 0)
+            card += "\n" + Texts.LikelyMistakes(mistakes);
+        if (outlook.StrengthForJumps > 0)
+            card += "\n" + Texts.StrengthForHighJumps(outlook.StrengthForJumps);
+        if (whatHelps.Strength is { } strength && strength != outlook.StrengthForJumps)
             card += "\n" + Texts.StrengthToFinish(strength);
+        if (whatHelps.Confidence)
+            card += "\n" + Texts.MoreConfidence;
         return card;
     }
 

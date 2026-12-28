@@ -44,6 +44,13 @@ internal static class Texts
 
     public static string StrengthToFinish(int strength) => In($"Would work with a strength of about {strength}", $"Würde mit etwa {strength} Kraft klappen");
 
+    public static string LikelyMistakes(int mistakes) => mistakes == 1
+            ? In("About 1 mistake likely", "Etwa 1 Fehler wahrscheinlich")
+            : In($"About {mistakes} mistakes likely", $"Etwa {mistakes} Fehler wahrscheinlich");
+
+    public static string StrengthForHighJumps(int strength) => In($"High jumps need a strength of {strength}", $"Hohe Sprünge brauchen {strength} Kraft");
+    public static string MoreConfidence => In("More confidence would help near scary things", "Mehr Vertrauen würde bei Unheimlichem helfen");
+
     public static string HighJumps(int jumps) => jumps == 1
             ? In("1 jump too high", "1 Sprung zu hoch")
             : In($"{jumps} jumps too high", $"{jumps} Sprünge zu hoch");

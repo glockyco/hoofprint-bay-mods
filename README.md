@@ -27,7 +27,7 @@ The chance assumes that you follow the hints. The rest is up to your horse: whet
 
 ### Before the start
 
-A card shows the same line, the time you can expect and the time limit. If your horse will probably fail, the card says how much strength would be enough, so you know how far to train it. You can still go back and choose another horse or course.
+A card shows the same line, the time you can expect and the time limit. If mistakes are likely, it says about how many, and what your horse is missing: the strength for the high jumps or for the whole course, or more confidence near scary things. So you know what to train. You can still go back and choose another horse or course.
 
 ### During the ride
 

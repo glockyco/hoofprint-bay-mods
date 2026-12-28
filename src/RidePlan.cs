@@ -14,8 +14,9 @@ internal sealed class RidePlan
 {
     private const float SecondsBetweenChecks = 3f;
 
-    /// <summary>Below this chance the card says what would help.</summary>
+    /// <summary>Below this chance, or from this many mistakes on, the card says what would help.</summary>
     private const float PoorChance = 0.6f;
+    private const float ManyMistakes = 1.5f;
 
     private readonly Sidescroller _ride;
     private readonly HorseData _horse;
@@ -27,7 +28,7 @@ internal sealed class RidePlan
     private readonly Dictionary<int, Pace> _drawnGates = new();
     private readonly JumpMap _jumpMap;
     private CourseLayout _layout;
-    private readonly Task<int?>? _whatHelps;
+    private readonly Task<WhatHelps>? _whatHelps;
     private Task<Preparation>? _work;
     private float _nextCheck;
     private Fork? _passedFork;
@@ -52,15 +53,16 @@ internal sealed class RidePlan
         _jumpMap = _layout.MapJumps(_rolled);
         Now = Preparation.For(_layout.Describe(_rolled, _drawnGates), RiderNow(), InjuryChance(0f));
         Guide = new Guide(Now.Course, Now.Rider, Now.Planner);
-        if (!_startsOverworked && Now.Outlook.FinishChance < PoorChance)
+        var isPoor = Now.Outlook.FinishChance < PoorChance;
+        if (!_startsOverworked && (isPoor || Now.Outlook.Mistakes >= ManyMistakes))
         {
             var (course, rider) = (Now.Course, Now.Rider);
-            _whatHelps = Task.Run(() => Preparation.StrengthToFinish(course, rider));
+            _whatHelps = Task.Run(() => new WhatHelps(isPoor ? Preparation.StrengthToFinish(course, rider) : null, Preparation.NeedsConfidence(course, rider)));
         }
     }
 
-    /// <summary>The strength that would make a likely failure a likely success, or null if there is none or it is not known yet.</summary>
-    public int? StrengthToFinish => _whatHelps is { IsCompletedSuccessfully: true } known ? known.Result : null;
+    /// <summary>What would make a poor ride a good one, as far as it is known yet.</summary>
+    public WhatHelps WhatHelps => _whatHelps is { IsCompletedSuccessfully: true } known ? known.Result : default;
 
     public Preparation Now { get; private set; }
 

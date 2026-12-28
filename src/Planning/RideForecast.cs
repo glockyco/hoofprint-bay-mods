@@ -21,8 +21,18 @@ internal enum RideProblem
 /// <param name="FinishChance">The share of rides that the game counts as a success.</param>
 /// <param name="Seconds">The usual time of the rides that arrive, or infinity if none does.</param>
 /// <param name="JumpsTooHigh">Jumps that the horse cannot clear even with full strength.</param>
+/// <param name="StrengthForJumps">The strength that would clear those jumps, or 0.</param>
+/// <param name="Mistakes">The knocks, falls and refusals of a usual ride.</param>
 /// <param name="Problem">The main reason why the ride may fail or cost penalties.</param>
-internal readonly record struct Outlook(float FinishChance, float Seconds, float TimeLimit, int JumpsTooHigh, RideProblem Problem);
+internal readonly record struct Outlook(
+    float FinishChance,
+    float Seconds,
+    float TimeLimit,
+    int JumpsTooHigh,
+    int StrengthForJumps,
+    float Mistakes,
+    RideProblem Problem
+);
 
 /// <summary>
 /// Rides the course many times with the same plan that the hints follow, on a horse with the same moods.
@@ -38,6 +48,7 @@ internal static class RideForecast
         var random = new Random(1);
         var renewal = new PlanRenewal(course, rider, planner.TimeWeight, planner.IsRough);
         var (succeeded, weak, scared, slow, refused, knocked) = (0, 0, 0, 0, 0, 0);
+        var mistakes = 0;
         var times = new List<float>();
         for (var i = 0; i < rides; i++)
         {
@@ -63,6 +74,7 @@ internal static class RideForecast
             if (progress is { } begun)
                 ride.Continue(begun);
             ride.Finish();
+            mistakes += ride.Knocks + ride.Falls + ride.Refusals;
             if (ride.HasArrived)
                 times.Add(ride.Seconds);
             if (ride.Succeeded)
@@ -80,11 +92,15 @@ internal static class RideForecast
         }
         times.Sort();
 
-        var tooHigh = 0;
+        var (tooHigh, strengthForJumps) = (0, 0f);
         foreach (var jump in course.Jumps)
         {
-            if (!CanEverClear(jump, rider.MaxStrength))
-                tooHigh++;
+            var needed = LeastStrength(jump);
+            if (needed <= rider.MaxStrength)
+                continue;
+            tooHigh++;
+            if (!float.IsPositiveInfinity(needed))
+                strengthForJumps = Math.Max(strengthForJumps, needed);
         }
         var often = rides / 10;
         var problem =
@@ -97,16 +113,15 @@ internal static class RideForecast
             : refused > often || rider.Trust < RideRules.ConfidentTrust && course.Jumps.Count > 0 ? RideProblem.LowConfidence
             : knocked > often ? RideProblem.Mistakes
             : RideProblem.None;
-        return new Outlook((float)succeeded / rides * (1f - injuryChance), times.Count > 0 ? times[times.Count / 2] : float.PositiveInfinity, course.TimeLimit, tooHigh, problem);
+        return new Outlook((float)succeeded / rides * (1f - injuryChance), times.Count > 0 ? times[times.Count / 2] : float.PositiveInfinity, course.TimeLimit, tooHigh, (int)strengthForJumps, (float)mistakes / rides, problem);
     }
 
-    private static bool CanEverClear(in Jump jump, float maxStrength)
+    /// <summary>The strength with which the jump goes at the pace that suits it best, or infinity.</summary>
+    private static float LeastStrength(in Jump jump)
     {
+        var least = float.PositiveInfinity;
         for (var pace = Pace.Walk; pace <= Pace.Gallop; pace++)
-        {
-            if (jump.StrengthNeeded(pace) <= maxStrength)
-                return true;
-        }
-        return false;
+            least = Math.Min(least, jump.StrengthNeeded(pace));
+        return least;
     }
 }

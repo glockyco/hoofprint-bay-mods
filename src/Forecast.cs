@@ -31,8 +31,7 @@ internal sealed class Forecast
     }
 
     /// <param name="isSlowingDown">The hint asks for a slower pace.</param>
-    /// <param name="strengthToFinish">What would help a horse that will probably fail, or null.</param>
-    public void Update(Preparation plan, int? strengthToFinish, RideWatch watch, bool isSlowingDown)
+    public void Update(Preparation plan, in WhatHelps whatHelps, RideWatch watch, bool isSlowingDown)
     {
         var riding = watch.SecondsSinceStart > 0f;
         _pointer.gameObject.SetActive(riding);
@@ -43,7 +42,7 @@ internal sealed class Forecast
             // The plan may well ask for a sprint that would not last, so the pointer warns only with the hint.
             _pointerImage.color = isSlowingDown && left <= 0f ? WarningColor : PointerColor;
         }
-        _box.Show(riding ? OutlookText.Status(plan.Outlook) : OutlookText.Card(plan.Outlook, strengthToFinish), atRightEdge: true);
+        _box.Show(riding ? OutlookText.Status(plan.Outlook) : OutlookText.Card(plan.Outlook, whatHelps), atRightEdge: true);
     }
 
     /// <summary>

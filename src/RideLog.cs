@@ -53,7 +53,7 @@ internal sealed class RideLog
         var version = typeof(RideLog).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
         _file.WriteLine(
             FormattableString.Invariant(
-                $"# ride course={ride.selectedCourse.name} mod={version} game={Application.version} help={Plugin.Help.Value} auto_jump={DataManager.i.settings.autoJump} trust={horse.trust} strength={horse.GetStrength(true):F0} endurance={horse.GetEndurance(true):F0} exercise={horse.exercise:F0} finish_chance={outlook.FinishChance:F2} problem={outlook.Problem} limit={outlook.TimeLimit:F0} jumps={plan.Now.Course.Jumps.Count} too_high={outlook.JumpsTooHigh}"
+                $"# ride course={ride.selectedCourse.name} mod={version} game={Application.version} help={Plugin.Help.Value} auto_jump={DataManager.i.settings.autoJump} trust={horse.trust} strength={horse.GetStrength(true):F0} endurance={horse.GetEndurance(true):F0} exercise={horse.exercise:F0} finish_chance={outlook.FinishChance:F2} mistakes={outlook.Mistakes:F1} problem={outlook.Problem} limit={outlook.TimeLimit:F0} jumps={plan.Now.Course.Jumps.Count} too_high={outlook.JumpsTooHigh}"
             )
         );
         // The course itself, so that the ride can be repeated in a test.

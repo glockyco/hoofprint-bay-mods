@@ -71,6 +71,20 @@ internal sealed record Preparation(Course Course, Rider Rider, Planner Planner, 
         return null;
     }
 
+    /// <summary>
+    /// Whether the same horse would do clearly better on the course if it were not frightened. A horse
+    /// that has to walk past something scary has no run-up for a high jump right behind it.
+    /// </summary>
+    public static bool NeedsConfidence(Course course, Rider rider)
+    {
+        const float confident = 95f;
+        if (course.Scares.Count == 0 || rider.Trust >= confident)
+            return false;
+        var now = For(course, rider, 0f, isRough: true).Outlook;
+        var then = For(course, rider with { Trust = confident }, 0f, isRough: true).Outlook;
+        return then.FinishChance >= now.FinishChance + 0.2f || then.Mistakes <= now.Mistakes - 1.5f;
+    }
+
     /// <summary>The same plan with the prospects from where the ride is now.</summary>
     public Preparation Continue(float injuryChance, in RideProgress progress) =>
         this with { Outlook = RideForecast.Of(Course, Rider, Planner, injuryChance, progress) };
