@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="Local.props" Condition="Exists('Local.props')" />
+
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AssemblyName>RidingPrompts</AssemblyName>
+    <RootNamespace>RidingPrompts</RootNamespace>
+    <Version>0.1.0</Version>
+    <DebugType>embedded</DebugType>
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <GamePath Condition="'$(GamePath)' == ''">$(HOME)/Library/Application Support/CrossOver/Bottles/Steam/drive_c/Program Files (x86)/Steam/steamapps/common/HorsesOfHoofprintBay</GamePath>
+    <CorePath>$(GamePath)/BepInEx/core</CorePath>
+    <InteropPath>$(GamePath)/BepInEx/interop</InteropPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="src/**/*.cs" />
+  </ItemGroup>
+
+  <ItemDefinitionGroup>
+    <Reference>
+      <Private>false</Private>
+    </Reference>
+  </ItemDefinitionGroup>
+
+  <ItemGroup>
+    <Reference Include="$(CorePath)/0Harmony.dll" />
+    <Reference Include="$(CorePath)/BepInEx.Core.dll" />
+    <Reference Include="$(CorePath)/BepInEx.Unity.IL2CPP.dll" />
+    <Reference Include="$(CorePath)/Il2CppInterop.Runtime.dll" />
+    <Reference Include="$(InteropPath)/Assembly-CSharp.dll" />
+    <Reference Include="$(InteropPath)/Il2Cppmscorlib.dll" />
+    <Reference Include="$(InteropPath)/Unity.InputSystem.dll" />
+    <Reference Include="$(InteropPath)/Unity.TextMeshPro.dll" />
+    <Reference Include="$(InteropPath)/UnityEngine.CoreModule.dll" />
+    <Reference Include="$(InteropPath)/UnityEngine.Physics2DModule.dll" />
+    <Reference Include="$(InteropPath)/UnityEngine.UI.dll" />
+    <Reference Include="$(InteropPath)/UnityEngine.UIModule.dll" />
+  </ItemGroup>
+
+  <Target Name="CheckGame" BeforeTargets="ResolveAssemblyReferences">
+    <Error
+      Condition="!Exists('$(InteropPath)/Assembly-CSharp.dll')"
+      Text="No BepInEx interop assemblies in $(InteropPath). Install BepInEx, start the game once, or set GamePath in Local.props."
+    />
+  </Target>
+
+  <Target Name="Deploy" DependsOnTargets="Build">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(GamePath)/BepInEx/plugins/RidingPrompts" />
+  </Target>
+</Project>

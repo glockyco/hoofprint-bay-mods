@@ -1,0 +1,101 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace RidingPrompts;
+
+/// <summary>
+/// A copy of one of the riding tutorial's key hints. The copied KeyHintUpdater shows the player's
+/// own key binding in the player's keyboard layout.
+/// </summary>
+internal sealed class Hint
+{
+    private static readonly Color NowColor = new(1f, 0.6f, 0.2f);
+    private static readonly Color BarColor = new(0.85f, 0.4f, 0.1f);
+    private static readonly Color TrackColor = new(0.25f, 0.13f, 0.08f);
+    private const float BarWidth = 220f;
+
+    private readonly GameObject _root;
+    private readonly RectTransform _box;
+    private readonly TextMeshProUGUI _text;
+    private readonly Image[] _keys;
+    private readonly RectTransform? _bar;
+    private readonly Vector3 _scale;
+    private readonly string _label;
+    private string _shown = "";
+
+    public Hint(GameObject template, Transform parent, InputActionReference input, string labelKey, Vector3 position, bool withBar = false)
+    {
+        _root = Object.Instantiate(template, parent);
+        _root.name = "RidingPrompts " + labelKey;
+        _root.transform.position = position;
+        _scale = _root.transform.localScale;
+        foreach (var updater in _root.GetComponentsInChildren<KeyHintUpdater>(true))
+            updater.inputAction = input;
+
+        _box = _root.transform.Find("HintDescriptionBG").GetComponent<RectTransform>();
+        var description = _box.Find("HintDescriptionText");
+        Object.Destroy(description.GetComponent<LanguageUpdater>());
+        _text = description.GetComponent<TextMeshProUGUI>();
+        _label = Lang.gs(labelKey);
+        _keys = new[]
+        {
+            _root.transform.Find("Key").GetComponent<Image>(),
+            _root.transform.Find("Space").GetComponent<Image>(),
+        };
+        if (withBar)
+            _bar = CreateBar(_root.transform);
+        _root.SetActive(false);
+    }
+
+    /// <param name="detail">Text after the label, such as the pace to reach and the reason.</param>
+    /// <param name="progress">How close the moment to press is, from 0 to 1, where 1 means now.</param>
+    public void Show(string detail = "", float progress = 1f)
+    {
+        if (!_root.activeSelf)
+            _root.SetActive(true);
+
+        var now = progress >= 1f;
+        var text = _label + detail;
+        if (_shown != text)
+        {
+            _shown = text;
+            _text.text = text;
+            // The box is sized from the text, so the text has to be measured first.
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_text.rectTransform);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_box);
+        }
+
+        foreach (var key in _keys)
+            key.color = _bar != null && now ? NowColor : Color.white;
+        _root.transform.localScale = _bar != null && now ? _scale * 1.2f : _scale;
+        if (_bar != null)
+            _bar.sizeDelta = new Vector2(BarWidth * Mathf.Clamp01(progress), 14f);
+    }
+
+    public void Hide()
+    {
+        if (_root.activeSelf)
+            _root.SetActive(false);
+    }
+
+    private static RectTransform CreateBar(Transform canvas)
+    {
+        CreateStrip(canvas, "CountdownTrack", TrackColor).sizeDelta = new Vector2(BarWidth + 6f, 20f);
+        return CreateStrip(canvas, "Countdown", BarColor);
+    }
+
+    private static RectTransform CreateStrip(Transform canvas, string name, Color color)
+    {
+        var strip = new GameObject(name).AddComponent<Image>();
+        strip.color = color;
+        strip.raycastTarget = false;
+        var rect = strip.rectTransform;
+        rect.SetParent(canvas, false);
+        rect.anchorMin = rect.anchorMax = new Vector2(0f, 0.5f);
+        rect.pivot = new Vector2(0f, 0.5f);
+        rect.anchoredPosition = new Vector2(name == "Countdown" ? 3f : 0f, -50f);
+        return rect;
+    }
+}
