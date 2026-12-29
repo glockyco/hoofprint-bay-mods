@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- The course lists in the stable no longer lose their text. This could happen on any computer and lasted until the game was restarted.
+- The first training course keeps its text before the riding arena is built.
+
 ## 0.1.0
 
 First version, for Horses of Hoofprint Bay 1.0.5.

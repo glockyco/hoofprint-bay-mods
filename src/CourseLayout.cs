@@ -39,7 +39,7 @@ internal sealed class CourseLayout
         _isCompetition = type == CourseType.COMPETITION;
 
         var stage = DataManager.i.data.buildings[(int)BuildingType.RIDING_ARENA].stage;
-        var arena = course.arena != null ? course.arena : AtStage(course.arenasPerStage, stage);
+        var arena = ArenaOf(course, stage)!;
         // The bar counts the longer way of a fork. GetLength fails for such a course.
         _roundLength = arena.GetMinAndMaxLength().y;
         LengthOnBar = _roundLength * course.numRounds;
@@ -77,6 +77,10 @@ internal sealed class CourseLayout
             _length += _hasForks ? covered : _roundLength;
         }
     }
+
+    /// <summary>Whether the listed course has a track yet. The arena courses have none until the riding arena is built.</summary>
+    public static bool IsBuilt(int courseIndex) =>
+        ArenaOf(CourseManager.i.GetCoursesForCurrentlySelectedType()[courseIndex], DataManager.i.data.buildings[(int)BuildingType.RIDING_ARENA].stage) != null;
 
     /// <summary>The course the player has selected at the given position in the current list.</summary>
     public static CourseLayout OfListed(int courseIndex, HorseData horse) =>
@@ -220,6 +224,9 @@ internal sealed class CourseLayout
                 _rolled.Add(prefab);
         }
     }
+
+    private static SidescrollerArena? ArenaOf(CourseManager.Course course, int stage) =>
+        course.arena != null ? course.arena : AtStage(course.arenasPerStage, stage);
 
     private static SidescrollerObstacle? PrefabOf(CourseManager.Obstacle obstacle, int stage) =>
         obstacle.prefab != null ? obstacle.prefab

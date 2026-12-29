@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -66,7 +67,9 @@ internal readonly record struct Flight(JumpWindow? Window, bool Falls)
 internal sealed class Fence
 {
     private static readonly Dictionary<string, Fence> Known = Read();
-    private static readonly Dictionary<string, Fence> ByGameName = new();
+
+    /// <summary>The courses of a list are read side by side, so several threads look up fences at once.</summary>
+    private static readonly ConcurrentDictionary<string, Fence> ByGameName = new();
 
     private readonly bool _isSolid;
 
@@ -92,15 +95,13 @@ internal sealed class Fence
     public float RoomBehind { get; }
 
     /// <param name="name">The name in the game, with or without the marks of a copy.</param>
-    public static Fence Of(string name)
+    public static Fence Of(string name) => ByGameName.GetOrAdd(name, Find);
+
+    private static Fence Find(string name)
     {
-        if (!ByGameName.TryGetValue(name, out var fence))
-        {
-            var plain = Regex.Replace(name, @"^RidingObstacle |\(Clone\)| \(\d+\)", "").Trim();
-            // The table does not have the fences of a later game version.
-            ByGameName[name] = fence = Known.GetValueOrDefault(plain) ?? new Fence(plain, false, -2.3f, -2.8f, -1.4f, 2f, new());
-        }
-        return fence;
+        var plain = Regex.Replace(name, @"^RidingObstacle |\(Clone\)| \(\d+\)", "").Trim();
+        // The table does not have the fences of a later game version.
+        return Known.GetValueOrDefault(plain) ?? new Fence(plain, false, -2.3f, -2.8f, -1.4f, 2f, new());
     }
 
     /// <param name="isFull">Whether the jump is as high and long as the fence asks for. Where nothing better is known, that decides.</param>

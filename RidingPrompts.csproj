@@ -9,7 +9,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AssemblyName>RidingPrompts</AssemblyName>
     <RootNamespace>RidingPrompts</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <DebugType>embedded</DebugType>
     <!-- Leaves the build folder out of the debug information, so that every computer builds the same DLL. -->
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>

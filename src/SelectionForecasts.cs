@@ -61,7 +61,7 @@ internal static class SelectionForecasts
     [HarmonyPostfix]
     private static void AfterCourseDescribed(Stable __instance, int courseIndex, ref string __result)
     {
-        if (!Plugin.Forecast.Value || !string.IsNullOrEmpty(__instance.GetCourseUnavailability(courseIndex)))
+        if (!Plugin.Forecast.Value || !CanBeRidden(__instance, courseIndex))
             return;
         // The list asks for one course after the other, so the first question answers all of them.
         var request = ListForecast.Ask(courseIndex, __instance.horseData);
@@ -70,11 +70,14 @@ internal static class SelectionForecasts
             var requests = new List<ListForecast.Request>();
             for (var i = 0; i < CourseManager.i.GetCoursesForCurrentlySelectedType().Length; i++)
             {
-                if (string.IsNullOrEmpty(__instance.GetCourseUnavailability(i)))
+                if (CanBeRidden(__instance, i))
                     requests.Add(ListForecast.Ask(i, __instance.horseData));
             }
             ListForecast.Answer(requests);
         }
         __result += "\n" + OutlookText.Line(ListForecast.Of(request));
     }
+
+    private static bool CanBeRidden(Stable stable, int courseIndex) =>
+        string.IsNullOrEmpty(stable.GetCourseUnavailability(courseIndex)) && CourseLayout.IsBuilt(courseIndex);
 }

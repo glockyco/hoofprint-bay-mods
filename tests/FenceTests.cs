@@ -1,3 +1,5 @@
+using System.Linq;
+using System.Threading.Tasks;
 using Xunit;
 
 namespace RidingPrompts.Tests;
@@ -14,6 +16,15 @@ public sealed class FenceTests
         var window = new Jump(0f, height, airtime, 0, Fence.Of(name)).Try(System.Enum.Parse<Pace>(pace), 60f).Key;
 
         Assert.InRange(window.Cue, window.Earliest + 0.01f, window.Latest - 0.12f);
+    }
+
+    /// <summary>The courses of a list are read side by side. In a player's game that broke the table, and every course lost its text.</summary>
+    [Fact]
+    public void CoursesReadSideBySideKnowTheirFences()
+    {
+        var names = Enumerable.Range(0, 5000).Select(copy => $"RidingObstacle Fence Vertical 100(Clone) ({copy})").ToArray();
+
+        Parallel.For(0, 24, _ => Assert.All(names, name => Assert.Equal("Fence Vertical 100", Fence.Of(name).Name)));
     }
 
     [Fact]
