@@ -65,7 +65,7 @@ internal static class OutlookText
             return Paint(outlook.FinishChance < 0.6f ? Bad : Warning, Texts.Risky);
         if (outlook.TimeLimit <= 0f || TimeColor(outlook) is not { } color)
             return "";
-        return Paint(color, color == Bad ? Texts.OverLimitBy(Mathf.CeilToInt(outlook.Seconds - outlook.TimeLimit)) : Texts.Tight);
+        return Paint(color, color == Bad ? Texts.LateAtFinish(Mathf.CeilToInt(outlook.Seconds - outlook.TimeLimit)) : Texts.Tight);
     }
 
     private static string? TimeColor(in Outlook outlook) =>

@@ -17,6 +17,9 @@ internal sealed class RideSession
     /// <summary>The usual distance from the take-off to the middle of a jump that the game has not placed yet.</summary>
     private const float UsualTakeOffDistance = 2f;
 
+    /// <summary>The left end of the hints for the pace.</summary>
+    private static readonly Vector2 WaitPlace = new(-4.7f, 0.8f);
+
     private readonly Sidescroller _ride;
     private readonly RideWatch _watch;
     private readonly RidePlan _plan;
@@ -24,6 +27,7 @@ internal sealed class RideSession
     private readonly TrackAhead _trackAhead;
     private readonly PraiseMark _praiseMark;
     private readonly Forecast _forecast;
+    private readonly TextBox _waitBox;
     private readonly MistakeNotes _notes;
     private readonly RideLog? _log;
     private float _messageUntil;
@@ -47,6 +51,7 @@ internal sealed class RideSession
         _trackAhead = new TrackAhead(ride, tutorial.hintFaster);
         _praiseMark = new PraiseMark(ride, tutorial.hintFaster);
         _forecast = new Forecast(tutorial.hintFaster, ride);
+        _waitBox = new TextBox(tutorial.hintFaster, ride.transform, "RidingPrompts Wait", scale: 1f);
         if (Plugin.RideLog.Value)
             _log = new RideLog(ride, _plan, _watch);
         _notes = new MistakeNotes(ride, _trackAhead, _log);
@@ -161,11 +166,24 @@ internal sealed class RideSession
             ? _plan.Guide.RestSeconds(_watch.Soon)
             : 0f;
         _restSeconds = rest >= (_restSeconds > 0f ? 0.25f : ShortestRest) ? rest : 0f;
+        _waitBox.ShowFrom(WaitPlace, full ? WhyToWait(kind, canAct && fear.IsScared && fear.Hint == HintKind.None) : "");
         var progress = 1f - Mathf.Clamp01(jumpSeconds / HintChoice.JumpLeadSeconds);
         _board.Show(kind, detail, reason, kind == HintKind.Jump ? progress : 1f);
         _log?.Shown(kind, kind != HintKind.Jump || progress >= 1f, detail, reason);
         return kind == HintKind.Slower;
     }
+
+    /// <summary>A horse that stands without a hint needs a word, or the rider wonders what is missing.</summary>
+    private string WhyToWait(HintKind hint, bool calmsDown)
+    {
+        if (_watch.IsBalking)
+            return Waiting(Texts.Wait, Texts.Balks);
+        if (_restSeconds > 0f)
+            return Waiting(Texts.WaitFor(Mathf.CeilToInt(_restSeconds)), Texts.Rests);
+        return calmsDown && hint == HintKind.None && _ride.currentGait < Gait.WALK ? Waiting(Texts.Wait, Texts.CalmsDown) : "";
+    }
+
+    private static string Waiting(string wait, string reason) => $"{wait}\n<size=78%>{reason}</size>";
 
     /// <summary>Whether the player has just pressed the key of the hint for a pace.</summary>
     private bool HasFollowed() =>
@@ -258,10 +276,6 @@ internal sealed class RideSession
     {
         if (Time.time < _messageUntil)
             _forecast.ShowOnly(Texts.HelpChanged(Plugin.Help.Value), atRightEdge: true);
-        else if (_watch.IsBalking && Plugin.Help.Value == HelpLevel.Full)
-            _forecast.ShowOnly(Texts.Balks, atRightEdge: true);
-        else if (_restSeconds > 0f)
-            _forecast.ShowOnly(Texts.Rest(Mathf.CeilToInt(_restSeconds)), atRightEdge: true);
         else if (Plugin.Help.Value != HelpLevel.Full || !Plugin.Forecast.Value)
             _forecast.ShowOnly("", atRightEdge: true);
         else
@@ -271,6 +285,7 @@ internal sealed class RideSession
     private void ShowReview()
     {
         _board.Show(HintKind.None, "", "", 1f);
+        _waitBox.ShowFrom(WaitPlace, "");
         _trackAhead.Hide();
         _praiseMark.Update(false);
         _forecast.ShowOnly(

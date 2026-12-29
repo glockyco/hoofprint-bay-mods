@@ -33,21 +33,20 @@ The big key at the bottom is the one to press next.
 
 | Hint | What to do |
 | --- | --- |
-| Jump | Wait until the bar is full and the key says "Now!", then press. |
+| Jump | Wait until the bar is full and the hint says "Now!", then press. |
 | Speed up / Slow down | Press right away, until the horse has the pace shown. "press 2x" means two presses. |
 | Keep the pace (blue key) | Press to stop the horse from changing pace by itself. |
 | Back up | Go back for a longer run-up or to get away from something scary. |
 | Praise | Praise the horse to calm it down. |
 | Select | Take the other path at the fork. |
-| Let your horse rest | Stand still for the number of seconds shown. |
-| Wait a moment | The horse has balked and won't react for about two seconds. |
+| Wait | Press nothing until the next hint. The horse has stopped, needs a rest or is calming down. |
 
 At the top of the screen:
 
 - Orange marks on the track bar are the jumps ahead. Red marks are jumps that went wrong.
 - The strip below shows the next five seconds. Press when a mark reaches the horse.
 - The yellow pointer above the strength bar is the strength you will have left at the finish. If it turns red, slow down.
-- "Tight" means there is little time left before the limit, and "14 s over the limit" means you will probably miss it. "Risky" means the horse could refuse or get injured.
+- "Tight" means there is little time left before the limit. "14 s late at the finish" is a forecast. "Risky" means the horse could refuse or get injured.
 - A small key next to the confidence bar means that praising now raises confidence.
 
 After the ride you get a list of failed jumps with the reason, for example "0.18 s too late".

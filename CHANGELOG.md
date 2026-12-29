@@ -5,8 +5,9 @@
 - The jump hint says "Now!" when it is time to press.
 - Jump hints no longer flash up while the horse changes pace.
 - The strip no longer shows a key that contradicts the large hint.
-- Messages no longer cover the strip.
-- Shows the seconds over the time limit instead of "too slow".
+- "Wait" beside the horse says when to press nothing, and why.
+- Shows how late you will finish instead of "too slow".
+- Easier to see: marks for jumps and mistakes.
 
 ## 0.1.1
 

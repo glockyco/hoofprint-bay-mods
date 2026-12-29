@@ -18,14 +18,16 @@ internal static class Texts
     public static string StopBeforeWorried => In("before it gets worried", "bevor es Angst bekommt");
     public static string ForScare => In("something scary ahead", "gleich wird es unheimlich");
     public static string CalmItDown => In("it is getting too stressed", "es ist zu gestresst");
-    public static string Balks => In("Wait a moment, your horse has balked", "Warte kurz, dein Pferd stockt");
-    public static string Rest(int seconds) =>
-        In($"Let your horse rest for {seconds} s", $"Lass dein Pferd {seconds} s ausruhen");
-    public static string WalkPast => In("walk past it", "langsam vorbeigehen");
+    public static string Wait => In("Wait", "Warte");
+    public static string WaitFor(int seconds) => In($"Wait {seconds} s", $"Warte {seconds} s");
+    public static string Balks => In("your horse has stopped", "dein Pferd ist stehen geblieben");
+    public static string Rests => In("your horse needs a rest", "dein Pferd braucht eine Pause");
+    public static string CalmsDown => In("your horse is calming down", "dein Pferd beruhigt sich");
+    public static string WalkPast => In("walk past the scary thing", "langsam am Unheimlichen vorbei");
     public static string SaveStrength => In("save strength", "Kraft sparen");
     public static string SaveTime => In("save time", "Zeit sparen");
     public static string RestBeforeJump => In("rest before the jump", "vor dem Sprung ausruhen");
-    public static string ForJump => In("for the jump", "für den Sprung");
+    public static string ForJump => In("for the next jump", "für den nächsten Sprung");
     public static string ForGate => In("for the gate", "für das Tor");
     public static string EasierPath => In("the other path is easier", "der andere Weg ist leichter");
     public static string FasterPath => In("the other path is faster", "der andere Weg ist schneller");
@@ -34,7 +36,7 @@ internal static class Texts
     public static string TooWeak => In("too little strength", "zu wenig Kraft");
     public static string TooWild => In("too much energy, exercise it first", "zu viel Energie, erst bewegen");
     public static string TooScared => In("scared on the way", "erschrickt unterwegs");
-    public static string OverLimitBy(int seconds) => In($"{seconds} s over the limit", $"{seconds} s über dem Limit");
+    public static string LateAtFinish(int seconds) => In($"{seconds} s late at the finish", $"{seconds} s zu spät im Ziel");
     public static string OverTimeLimit => In("over the time limit", "über dem Zeitlimit");
     public static string Overworked => In("overworked", "überanstrengt");
     public static string LowConfidence => In("low confidence", "wenig Vertrauen");
@@ -66,7 +68,7 @@ internal static class Texts
     public static string Early(float seconds) => In($"{Seconds(seconds)} s too early", $"{Seconds(seconds)} s zu früh");
     public static string TooWeakForJump(int strength, int needed) =>
         In($"too little strength ({strength}, needs {needed})", $"zu wenig Kraft ({strength}, braucht {needed})");
-    public static string BetterPace(string pace) => In($"better at: {pace}", $"besser im {pace}");
+    public static string BetterPace(string pace) => In($"{pace} is better", $"besser im {pace}");
     public static string KeyNotPressed => In("jump key not pressed in time", "Sprungtaste nicht rechtzeitig gedrückt");
     public static string ReasonUnclear => In("reason unclear", "Grund unklar");
 

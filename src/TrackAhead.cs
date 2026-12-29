@@ -72,14 +72,14 @@ internal sealed class TrackAhead
     {
         var width = _bar.rect.width;
         for (var i = 0; i < places.Count; i++)
-            MarkAt(_barMarks, i, _bar, new Vector2(6f, 16f)).anchoredPosition = new Vector2(width * places[i] / length, 0f);
+            MarkAt(_barMarks, i, _bar, new Vector2(8f, 18f)).anchoredPosition = new Vector2(width * places[i] / length, 0f);
         HideFrom(_barMarks, places.Count);
     }
 
     /// <summary>Marks a jump that went wrong. The mark stays after the ride.</summary>
     public void ShowMistake(float place, float length)
     {
-        var mark = NewMark(_bar, new Vector2(9f, 22f), MistakeColor);
+        var mark = NewMark(_bar, new Vector2(12f, 26f), MistakeColor);
         mark.anchoredPosition = new Vector2(_bar.rect.width * place / length, 0f);
         mark.gameObject.SetActive(true);
     }
@@ -90,7 +90,7 @@ internal sealed class TrackAhead
     {
         _strip.gameObject.SetActive(true);
         for (var i = 0; i < jumps.Count; i++)
-            MarkAt(_stripMarks, i, _strip, new Vector2(10f, 22f)).anchoredPosition = new Vector2(PositionOf(jumps[i]), 0f);
+            MarkAt(_stripMarks, i, _strip, new Vector2(14f, 26f)).anchoredPosition = new Vector2(PositionOf(jumps[i]), 0f);
         HideFrom(_stripMarks, jumps.Count);
 
         int faster = 0, slower = 0;
