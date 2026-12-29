@@ -10,7 +10,7 @@ The mod only shows hints. You still press every key yourself.
 
 1. Install [BepInEx for Horses of Hoofprint Bay](https://www.nexusmods.com/horsesofhoofprintbay/mods/24) and start the game once. The first start can take a few minutes.
 2. Close the game. In Steam, right-click the game and choose **Manage > Browse local files**.
-3. In that folder, create `BepInEx/plugins/RidingPrompts` and copy `RidingPrompts.dll` into it.
+3. In that folder, create `BepInEx/plugins/RidingPrompts`. Download `RidingPrompts.dll` from the [latest release](https://github.com/glockyco/hoofprint-bay-riding-prompts/releases/latest) and copy it into the new folder.
 4. Start the game. The mod works when each horse shows its "Finish chance" in the list for a training or trail ride.
 
 On a Steam Deck or Linux, BepInEx needs `WINEDLLOVERRIDES="winhttp=n,b" %command%` in the game's launch options. In CrossOver, add `winhttp` under **Wine Configuration > Libraries** in the bottle that has Steam.
