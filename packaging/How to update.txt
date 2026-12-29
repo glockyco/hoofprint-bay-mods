@@ -13,7 +13,10 @@ UPDATE
 
 WHAT IS NEW
 
-- Beside something scary, the mod no longer asks for the key for more speed when your horse wants to slow down. That key could make a tense horse run away.
+- Beside something scary, the mod no longer asks for the key for more speed when your horse is already very tense. That key could make it run away.
+- When your horse refuses a jump, the hints now show the way back and the new run-up. Before, a horse could get stuck there, most of all right behind something scary.
+- When your horse is about to change its pace by itself, the hints take that into account. The right pace for the next jump comes in time more often.
+- When it is best to wait, for example before a high jump, a line says for how many seconds to let your horse rest.
 - F9 now switches between full help, jumps only and no help. F8 is the game's own key for reporting a bug.
 
 
