@@ -4,6 +4,8 @@ Riding Prompts is a mod for [Horses of Hoofprint Bay](https://store.steampowered
 
 The mod only shows hints. You still press every key yourself.
 
+![A large hint for the jump key, with a bar that fills until the key is due](docs/jump.png)
+
 ## Install
 
 1. Install [BepInEx for Horses of Hoofprint Bay](https://www.nexusmods.com/horsesofhoofprintbay/mods/24) and start the game once. The first start can take a few minutes.
@@ -23,11 +25,15 @@ Press **F9** during a ride to switch between full help, jumps only and off.
 
 When you pick a horse for a training, trail ride or competition, each horse in the list shows its chance to finish that course. When you pick a course for a horse in the stable, each course shows the chance for that horse. The line also names the main problem: too little strength, jumps that are too high, too slow for the time limit, overworked or low confidence. In a competition, high jumps and a slow ride cost penalties but the ride still counts as finished.
 
+![A horse in the list with "Finish chance: 100%" below its name](docs/horses.png)
+
 The chance assumes that you follow the hints. The rest is up to your horse: whether it refuses, changes pace by itself or gets injured because it is overworked.
 
 ### Before the start
 
 A card shows the same line, the time you can expect and the time limit. If mistakes are likely, it says about how many, and what your horse is missing: the strength for the high jumps or for the whole course, or more confidence near scary things. So you know what to train. You can still go back and choose another horse or course.
+
+![Before a walk in the forest: the card with the finish chance and the first hint, "Speed up: Walk" with the key D](docs/start.png)
 
 ### During the ride
 
