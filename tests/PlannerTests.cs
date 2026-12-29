@@ -170,6 +170,21 @@ public sealed class FreshStartTests : PlannerTests
             }
         }
     }
+
+    /// <summary>In a recorded ride the horse stood up to 0.3 m behind the point of refusal, and five times the hint was to walk on into the same fence.</summary>
+    [Theory]
+    [MemberData(nameof(CourseNames))]
+    public void AHorseThatHasRefusedIsNotSentIntoTheSameFence(string name)
+    {
+        var course = Find(name);
+        var rider = new Rider(60f, 50f, 65f);
+        var planner = new Planner(course, rider, 1f);
+        foreach (var jump in course.Jumps.Where(jump => jump.IsRefusedAt(Pace.Walk)))
+        {
+            for (var place = jump.RefusedAt; place < jump.RefusedAt + 0.4f; place += 0.1f)
+                Assert.False(planner.Advise(new RideState(place, Pace.Stand, 50f)) >= Pace.Walk, $"{place - jump.RefusedAt:F1} m behind the refusal of the fence at {jump.Place} m");
+        }
+    }
 }
 
 public sealed class DeadEndTests : PlannerTests

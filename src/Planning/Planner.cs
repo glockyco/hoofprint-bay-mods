@@ -239,7 +239,12 @@ internal sealed class Planner
             var jump = _course.Jumps[i];
             Mark(_takeOff, jump.TakeOffAt(Pace.Canter), i);
             Mark(_gallopTakeOff, jump.TakeOffAt(Pace.Gallop), i);
-            Mark(_refusal, jump.RefusedAt, i);
+            // A horse that has refused stands just behind this point, and from there it refuses again.
+            for (var cell = Cell(jump.RefusedAt); cell < _places && _at[cell] < jump.Place; cell++)
+            {
+                if (_at[cell] >= jump.RefusedAt)
+                    _refusal[cell] = i;
+            }
         }
         var next = _course.Jumps.Count;
         for (var i = _places - 1; i >= 0; i--)
@@ -441,7 +446,7 @@ internal sealed class Planner
         var risk = needed <= 0f ? 0f : Math.Clamp((needed + StrengthMargin - strength) / StrengthMargin, 0f, 1f);
         risk = Math.Max(risk, flight.ChanceOfMissing);
         var seconds = RideRules.FlightSeconds(jump.Airtime);
-        var landing = jump.TakeOffAt(pace) + RideRules.FlightSpeed(pace) * seconds;
+        var landing = Math.Max(jump.TakeOffAt(pace) + RideRules.FlightSpeed(pace) * seconds, jump.Place + _step);
         var after = strength - cost + _rates[(int)pace] * seconds;
         var wait = RideRules.ReadySeconds(jump.Airtime, _rider.Trust) - seconds;
         landing += RideRules.Speed(pace) * wait;
