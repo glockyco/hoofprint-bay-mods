@@ -43,7 +43,7 @@ public sealed class ScareTests
     public void AHorseNearAScaryThingBoltsAfterTooManyKeys()
     {
         var fear = new SimulatedFear(Track(Usual), 62f, new Random(1));
-        var state = new RideState(56f, Pace.Walk, 50f);
+        var state = new RideState(57.5f, Pace.Walk, 50f);
         fear.Update(state, 0f, canStop: true);
         for (var i = 0; i < 5; i++)
             fear.Press();

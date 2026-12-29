@@ -105,13 +105,13 @@ internal sealed class RideSession
         if (change is { Pace: Pace.BackUp } && _watch.WayBack.IsNewTo(_plan.Now.Course, _watch.State.Place))
             change = null;
         var jumpSeconds = JumpSeconds();
-        var own = Announced();
+        var own = _watch.Announced;
         var demands = new Demands(
             fear.IsScared,
             fear.Hint,
             _watch.Soon.Pace,
-            full && change is { } wish && own?.Reaches(_watch.Soon.Pace, wish.Pace) != true ? change : null,
-            full && ahead.Count > 0 && own?.Reaches(_watch.Soon.Pace, ahead[0].Pace) != true ? ahead[0].Seconds : float.PositiveInfinity,
+            full && change is { } wish && own?.Reaches(_plan.Now.Course, _plan.Now.Rider, _watch.Soon, _watch.Busy, wish.Pace) != true ? change : null,
+            full && ahead.Count > 0 && own?.Reaches(_plan.Now.Course, _plan.Now.Rider, _watch.Soon, _watch.Busy, ahead[0].Pace) != true ? ahead[0].Seconds : float.PositiveInfinity,
             jumpSeconds,
             full && Plugin.PaceWarnings.Value && own is { } whim
                 ? whim.Answer(_plan.Now.Course, _plan.Now.Rider, _plan.Now.Planner, _watch.Soon, _watch.Busy)
@@ -178,12 +178,6 @@ internal sealed class RideSession
             ? Math.Max(0f, _watch.SecondsToKey(next))
             : float.PositiveInfinity;
 
-    /// <summary>What the horse has announced to do by itself, or null. The game takes it back when the horse has done it or was stopped.</summary>
-    private OwnChange? Announced() =>
-        _ride.showedGaitChangeWarning && !_ride.isExplosive
-            ? new OwnChange(_ride.unplannedGaitChangeFaster, _ride.timestampNextUnplannedGaitChange - Time.time)
-            : null;
-
     /// <summary>Compares the two paths of the fork the horse has reached, while the player can still switch.</summary>
     private PathAdvantage AdvantageOfOtherPath()
     {
@@ -242,10 +236,10 @@ internal sealed class RideSession
         if (Plugin.Help.Value == HelpLevel.Full && _watch.SecondsSinceStart > 0f)
         {
             var from = _watch.Soon.Pace;
-            var own = Announced();
+            var own = _watch.Announced;
             foreach (var change in ahead)
             {
-                if (change.Pace == Pace.BackUp || paces.Count == 0 && own?.Reaches(from, change.Pace) == true)
+                if (change.Pace == Pace.BackUp || paces.Count == 0 && own?.Reaches(_plan.Now.Course, _plan.Now.Rider, _watch.Soon, _watch.Busy, change.Pace) == true)
                     continue;
                 paces.Add((change.Seconds, Lang.ge((Gait)(int)change.Pace), change.Pace > from));
                 from = change.Pace;

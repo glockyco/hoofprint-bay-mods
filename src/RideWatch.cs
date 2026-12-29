@@ -21,6 +21,7 @@ internal sealed class RideWatch
     private bool _wasJumping;
     private SidescrollerObstacle? _jumpedOver;
     private float _obeysFrom;
+    private Pace _fastest = Pace.Gallop;
     private float _correction;
 
     public RideWatch(Sidescroller ride)
@@ -32,8 +33,24 @@ internal sealed class RideWatch
     /// <summary>The place on the planned course, the pace and the strength.</summary>
     public RideState State { get; private set; }
 
-    /// <summary>The same with the pace that the horse is about to have, because the player has already pressed the key.</summary>
-    public RideState Soon => Time.time < RidePrompts.PaceChangeDue ? State with { Pace = RidePrompts.PaceAskedFor } : State;
+    /// <summary>
+    /// The same with the pace that the horse is about to have, because the player has already pressed the
+    /// key or because the horse makes its own change after the landing.
+    /// </summary>
+    public RideState Soon
+    {
+        get
+        {
+            var pace = Time.time < RidePrompts.PaceChangeDue ? RidePrompts.PaceAskedFor : State.Pace;
+            return State with { Pace = Announced?.After(pace, _fastest) ?? pace };
+        }
+    }
+
+    /// <summary>What the horse has announced to do by itself, or null. The game takes it back when the horse has done it or was stopped.</summary>
+    public OwnChange? Announced =>
+        _ride.showedGaitChangeWarning && !_ride.isExplosive
+            ? new OwnChange(_ride.unplannedGaitChangeFaster, _ride.timestampNextUnplannedGaitChange - Time.time)
+            : null;
 
     /// <summary>Where the horse was stopped when it backed up.</summary>
     public WayBack WayBack { get; } = new();
@@ -68,11 +85,15 @@ internal sealed class RideWatch
 
     public void Update(Course course, float lengthOnBar)
     {
+        _fastest = course.Fastest;
         LookAhead(lengthOnBar);
         Before = State;
+        // A late jump may begin behind the point where the horse would refuse. The fence is then no longer the
+        // next one, although it was in the frame before.
+        var approached = Next;
         Next = FindNext();
         // The game also marks a refusing horse as jumping.
-        Jumped = _ride.isJumping && !_wasJumping && !_ride.isFalling && _ride.currentGait >= Gait.WALK ? Next : null;
+        Jumped = _ride.isJumping && !_wasJumping && !_ride.isFalling && _ride.currentGait >= Gait.WALK ? (approached != null ? approached : Next) : null;
         _wasJumping = _ride.isJumping;
         if (Jumped != null)
         {

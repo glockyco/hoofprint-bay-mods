@@ -23,6 +23,7 @@ internal sealed class SimulatedFear
     private float _haltAt = float.PositiveInfinity;
     private float _praiseAt;
     private bool _hasNoticed;
+    private bool _isWorried;
     private bool _isCalming;
 
     public SimulatedFear(Course course, float trust, Random random)
@@ -40,6 +41,9 @@ internal sealed class SimulatedFear
     /// <summary>The rider has to wait or praise and must not ask for a pace.</summary>
     public bool HasToWait { get; private set; }
 
+    /// <summary>The keys for more speed could make the horse bolt, so no hint asks for them.</summary>
+    public bool IsTense { get; private set; }
+
     /// <summary>Goes on in the middle of a ride.</summary>
     public void StartAt(float place)
     {
@@ -47,10 +51,10 @@ internal sealed class SimulatedFear
             _next++;
     }
 
-    /// <summary>A key for more speed.</summary>
+    /// <summary>A key for more speed. Where the horse is only curious, it adds no stress.</summary>
     public void Press()
     {
-        if (_hasNoticed)
+        if (_isWorried)
             _stress = Math.Min(Scare.BoltingStress, _stress + 1);
     }
 
@@ -76,7 +80,9 @@ internal sealed class SimulatedFear
 
         var isWorried = isNear && state.Place >= _scares[_next].WorriesFrom(_trust);
         var panics = isNear && _scares[_next].PanicDistance(_trust) > 0f && state.Place >= _scares[_next].PanicsFrom(_trust);
+        _isWorried = isWorried;
         FeelStress(time, isNear, isWorried, panics);
+        IsTense = isWorried && _stress + RideRules.Presses(_trust).Most >= Scare.BoltingStress;
         if (isWorried && _stress >= Scare.BoltingStress && state.Pace != Pace.BackUp && canStop)
         {
             HasBolted = true;
@@ -117,7 +123,7 @@ internal sealed class SimulatedFear
 
     private RideState Wait(in RideState state, float time, bool isNear, bool isWorried, bool panics)
     {
-        if (_stress >= TooMuchStress && isNear && state.Pace <= Pace.Stand)
+        if ((_stress >= TooMuchStress || IsTense) && isNear && state.Pace <= Pace.Stand)
             _isCalming = true;
         else if (_stress <= CalmStress)
             _isCalming = false;

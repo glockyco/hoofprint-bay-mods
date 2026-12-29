@@ -21,11 +21,39 @@ internal readonly record struct OwnChange(bool IsFaster, float Seconds)
     /// <summary>In less time than this nobody notices a hint and presses its key.</summary>
     private const float TimeForKey = 0.5f;
 
-    /// <summary>With less time than this a key for the same change may come after it, and then the horse makes two steps.</summary>
-    private const float TimeForSameKey = 1f;
+    /// <summary>
+    /// Whether the horse gets to the pace in time without a key. A press would not take the announcement
+    /// back, so the horse would make two steps. Where the next jump, gate or scary thing comes before that,
+    /// the key is needed all the same.
+    /// </summary>
+    public bool Reaches(Course course, Rider rider, in RideState state, float busySeconds, Pace wanted)
+    {
+        if (Seconds <= 0f || (int)wanted - (int)state.Pace != (IsFaster ? 1 : -1))
+            return false;
+        var place = state.Place + RideRules.FlightSpeed(state.Pace) * busySeconds;
+        var then = place + RideRules.Speed(state.Pace) * Math.Max(0f, Seconds - busySeconds);
+        var next = course.NextJump(place);
+        if (wanted >= Pace.Walk && next < course.Jumps.Count && then >= course.Jumps[next].TakeOffAt(wanted))
+            return false;
+        foreach (var gate in course.Gates)
+        {
+            if (gate.Place >= place && gate.Place <= then)
+                return false;
+        }
+        foreach (var scare in course.Scares)
+        {
+            if (scare.NoticedFrom(rider.Trust) >= place && scare.NoticedFrom(rider.Trust) <= then)
+                return false;
+        }
+        return true;
+    }
 
-    /// <summary>Whether the horse gets to the pace before the rider can ask for it.</summary>
-    public bool Reaches(Pace from, Pace wanted) => Seconds < TimeForSameKey && (int)wanted - (int)from == (IsFaster ? 1 : -1);
+    /// <summary>
+    /// The pace that is left after the change once it is due. A horse that was in the air then makes it
+    /// after the landing, even if the rider has asked for another pace in the meantime.
+    /// </summary>
+    public Pace After(Pace pace, Pace fastest) =>
+        Seconds > 0f ? pace : (Pace)Math.Clamp((int)pace + (IsFaster ? 1 : -1), (int)Pace.BackUp, (int)fastest);
 
     /// <summary>The key that stops the change, or none if the change does little harm.</summary>
     /// <param name="busySeconds">How long the horse is still in the air.</param>

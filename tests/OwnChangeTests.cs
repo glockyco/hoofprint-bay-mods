@@ -50,6 +50,30 @@ public sealed class OwnChangeTests
         }
     }
 
+    /// <summary>The horse announces it two seconds before, and a fence that needs the pace may stand closer than that.</summary>
+    [Fact]
+    public void AChangeThatComesAfterTheNextFenceReplacesNoKey()
+    {
+        var takeOff = Course.Jumps[0].TakeOffAt(Pace.Canter);
+        var own = new OwnChange(IsFaster: true, Seconds: 1.9f);
+
+        Assert.False(own.Reaches(Course, Rider, new RideState(takeOff - 4f, Pace.Trot, 50f), 0f, Pace.Canter));
+        Assert.True(own.Reaches(Course, Rider, new RideState(takeOff - 8f, Pace.Trot, 50f), 0f, Pace.Canter));
+        Assert.False(own.Reaches(Course, Rider, new RideState(takeOff - 8f, Pace.Walk, 50f), 0f, Pace.Canter));
+    }
+
+    /// <summary>In two recorded falls the horse cantered for the jump as asked and then went back to the trot it had announced.</summary>
+    [Fact]
+    public void AChangeThatBecameDueInTheAirStillComes()
+    {
+        var due = new OwnChange(IsFaster: false, Seconds: -0.3f);
+
+        Assert.Equal(Pace.Trot, due.After(Pace.Canter, Pace.Gallop));
+        Assert.False(due.Reaches(Course, Rider, new RideState(1f, Pace.Trot, 50f), 0f, Pace.Walk));
+        Assert.Equal(Pace.Canter, new OwnChange(IsFaster: false, Seconds: 0.3f).After(Pace.Canter, Pace.Gallop));
+        Assert.Equal(Pace.Gallop, new OwnChange(IsFaster: true, Seconds: -0.3f).After(Pace.Gallop, Pace.Gallop));
+    }
+
     [Fact]
     public void NoKeyStopsAChangeThatIsDue() =>
         Assert.All(

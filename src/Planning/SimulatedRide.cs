@@ -72,7 +72,14 @@ internal sealed class SimulatedRide
     public RideState State { get; private set; }
 
     /// <summary>The same with the pace that the horse is about to have.</summary>
-    public RideState Soon => IsChanging ? State with { Pace = _target } : State;
+    public RideState Soon
+    {
+        get
+        {
+            var pace = IsChanging ? _target : State.Pace;
+            return State with { Pace = Announced?.After(pace, _course.Fastest) ?? pace };
+        }
+    }
 
     /// <summary>The seconds until a key may be pressed after a take-off.</summary>
     public float Busy { get; private set; }
@@ -160,6 +167,8 @@ internal sealed class SimulatedRide
             var wanted = _advice(this, Seconds);
             if (_fear.HasToWait)
                 (wanted, IsChanging) = (null, false);
+            if (_fear.IsTense && wanted > Soon.Pace)
+                wanted = null;
             if (wanted is { } pace)
             {
                 if (float.IsNaN(pressAt))
@@ -174,7 +183,8 @@ internal sealed class SimulatedRide
                     var (least, most) = RideRules.Presses(_rider.Trust);
                     pressAt += SecondsBetweenPresses;
                     Presses++;
-                    (pressedAt, wentFaster) = (Seconds, pace > State.Pace);
+                    Note($"key {(pace > Soon.Pace ? "faster" : "slower")}");
+                    (pressedAt, wentFaster) = (Seconds, pace > Soon.Pace);
                     if (wentFaster)
                         _fear.Press();
                     if (Announced is { Seconds: > 0f } whim && whim.IsFaster != wentFaster)
@@ -185,12 +195,15 @@ internal sealed class SimulatedRide
                     }
                     // In the air the horse ignores the key.
                     else if (_flight <= 0f && ++presses >= _random.Next(least, most + 1))
-                        (_target, IsChanging, changeAt, pressAt) = (pace, true, Seconds + RideRules.ChangeDelay(_rider.Trust), float.NaN);
+                        (_target, IsChanging, changeAt, pressAt) = (StepFrom(State.Pace, wentFaster), true, Seconds + RideRules.ChangeDelay(_rider.Trust), float.NaN);
                 }
             }
             else
             {
                 pressAt = float.NaN;
+                // The hint has gone out, so the rider has to notice the next one anew.
+                if (!IsChanging)
+                    pressedAt = float.NegativeInfinity;
             }
 
             if (IsChanging && Seconds >= changeAt)
@@ -208,7 +221,6 @@ internal sealed class SimulatedRide
                 {
                     State = State with { Pace = _target };
                     Note(_target.ToString());
-                    PlanWhim();
                 }
             }
             if (Seconds >= _whimAt && Busy <= 0f)
@@ -318,6 +330,9 @@ internal sealed class SimulatedRide
         State = State with { Pace = pace };
         Note($"own idea: {pace}");
     }
+
+    private Pace StepFrom(Pace pace, bool isFaster) =>
+        (Pace)Math.Clamp((int)pace + (isFaster ? 1 : -1), (int)Pace.BackUp, (int)_course.Fastest);
 
     private void PlanWhim()
     {
