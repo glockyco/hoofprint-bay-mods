@@ -8,6 +8,7 @@
 - "Wait" beside the horse says when to press nothing, and why.
 - Shows how late you will finish instead of "too slow".
 - Easier to see: marks for jumps and mistakes.
+- "Keep the pace" has the color of the arrows above the horse: blue or red.
 
 ## 0.1.1
 

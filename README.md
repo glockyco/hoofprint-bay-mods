@@ -35,7 +35,7 @@ The big key at the bottom is the one to press next.
 | --- | --- |
 | Jump | Wait until the bar is full and the hint says "Now!", then press. |
 | Speed up / Slow down | Press right away, until the horse has the pace shown. "press 2x" means two presses. |
-| Keep the pace (blue key) | Press to stop the horse from changing pace by itself. |
+| Keep the pace (blue or red key) | Press to stop the horse from changing pace by itself. The key has the color of the arrows above the horse. |
 | Back up | Go back for a longer run-up or to get away from something scary. |
 | Praise | Praise the horse to calm it down. |
 | Select | Take the other path at the fork. |

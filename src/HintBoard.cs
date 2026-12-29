@@ -8,6 +8,12 @@ internal sealed class HintBoard
     private static readonly Vector3 PacePlace = new(-1.8f, 0.8f, -20f);
     private static readonly Vector3 ActionPlace = new(-2.2f, -3.25f, -20f);
 
+    // The game's arrows above the horse are blue when it wants to slow down and red when it wants
+    // to speed up. The key that stops it has the color of the arrows. The red is further from orange
+    // than the game's, because the key for a jump turns orange.
+    private static readonly Color AgainstSlowing = new(0.5f, 0.75f, 1f);
+    private static readonly Color AgainstSpeeding = new(1f, 0.48f, 0.45f);
+
     private readonly Hint _faster;
     private readonly Hint _slower;
     private readonly Hint _backUp;
@@ -46,8 +52,13 @@ internal sealed class HintBoard
             _visible?.Hide();
         _visible = hint;
         var text = reason.Length > 0 ? $"{detail}\n<size=78%>{reason}</size>" : detail;
-        var holds = kind is HintKind.KeepWithFaster or HintKind.KeepWithSlower;
-        var title = holds ? Texts.KeepPace : kind == HintKind.Jump && progress >= 1f ? Texts.Now : null;
-        hint?.Show(text, progress, title, holds);
+        Color? keyColor = kind switch
+        {
+            HintKind.KeepWithFaster => AgainstSlowing,
+            HintKind.KeepWithSlower => AgainstSpeeding,
+            _ => null,
+        };
+        var title = keyColor != null ? Texts.KeepPace : kind == HintKind.Jump && progress >= 1f ? Texts.Now : null;
+        hint?.Show(text, progress, title, keyColor);
     }
 }
