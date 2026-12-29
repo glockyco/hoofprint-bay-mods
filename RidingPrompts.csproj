@@ -14,8 +14,6 @@
     <PathMap>$(MSBuildProjectDirectory)=.</PathMap>
     <CheckEolTargetFramework>false</CheckEolTargetFramework>
     <GamePath Condition="'$(GamePath)' == ''">$(HOME)/Library/Application Support/CrossOver/Bottles/Steam/drive_c/Program Files (x86)/Steam/steamapps/common/HorsesOfHoofprintBay</GamePath>
-    <CorePath>$(GamePath)/BepInEx/core</CorePath>
-    <InteropPath>$(GamePath)/BepInEx/interop</InteropPath>
   </PropertyGroup>
 
   <ItemGroup>
@@ -23,34 +21,12 @@
     <EmbeddedResource Include="src/Planning/Fences.tsv" LogicalName="Fences.tsv" />
   </ItemGroup>
 
-  <ItemDefinitionGroup>
-    <Reference>
-      <Private>false</Private>
-    </Reference>
-  </ItemDefinitionGroup>
-
   <ItemGroup>
-    <Reference Include="$(CorePath)/0Harmony.dll" />
-    <Reference Include="$(CorePath)/BepInEx.Core.dll" />
-    <Reference Include="$(CorePath)/BepInEx.Unity.IL2CPP.dll" />
-    <Reference Include="$(CorePath)/Il2CppInterop.Runtime.dll" />
-    <Reference Include="$(InteropPath)/Assembly-CSharp.dll" />
-    <Reference Include="$(InteropPath)/Il2Cppmscorlib.dll" />
-    <Reference Include="$(InteropPath)/Unity.InputSystem.dll" />
-    <Reference Include="$(InteropPath)/Unity.TextMeshPro.dll" />
-    <Reference Include="$(InteropPath)/UnityEngine.AnimationModule.dll" />
-    <Reference Include="$(InteropPath)/UnityEngine.CoreModule.dll" />
-    <Reference Include="$(InteropPath)/UnityEngine.Physics2DModule.dll" />
-    <Reference Include="$(InteropPath)/UnityEngine.UI.dll" />
-    <Reference Include="$(InteropPath)/UnityEngine.UIModule.dll" />
+    <!-- The version that is installed with the game. The player's BepInEx brings the files. -->
+    <PackageReference Include="BepInEx.Unity.IL2CPP" Version="[6.0.0-be.793]" ExcludeAssets="runtime" />
+    <!-- The names in the game's code, without the code itself. tools/update_references.sh makes them. -->
+    <Reference Include="lib/*.dll" Private="false" />
   </ItemGroup>
-
-  <Target Name="CheckGame" BeforeTargets="ResolveAssemblyReferences">
-    <Error
-      Condition="!Exists('$(InteropPath)/Assembly-CSharp.dll')"
-      Text="No BepInEx interop assemblies in $(InteropPath). Install BepInEx, start the game once, or set GamePath in Local.props."
-    />
-  </Target>
 
   <Target Name="Deploy" DependsOnTargets="Build">
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(GamePath)/BepInEx/plugins/RidingPrompts" />
