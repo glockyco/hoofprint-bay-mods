@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- The jump hint says "Now!" when it is time to press.
+- Jump hints no longer flash up while the horse changes pace.
+- The strip no longer shows a key that contradicts the large hint.
+- Messages no longer cover the strip.
+- Shows the seconds over the time limit instead of "too slow".
+
 ## 0.1.1
 
 - Fixed empty course lists in the stable.

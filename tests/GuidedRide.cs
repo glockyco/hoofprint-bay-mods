@@ -83,10 +83,10 @@ internal sealed class GuidedRide
         if (hint is { } wish && own?.ComesFirst(_planner.Course, rider, state, ride.Busy, wish.Pace) == true)
             hint = null;
         var changeSeconds = ahead.Count > 0 && own?.ComesFirst(_planner.Course, rider, state, ride.Busy, ahead[0].Pace) != true ? ahead[0].Seconds : float.PositiveInfinity;
-        var keep = own?.Answer(_planner.Course, rider, _planner, state, ride.Busy, _steady.At(time) is HintKind.KeepWithFaster or HintKind.KeepWithSlower) ?? HintKind.None;
+        var keep = own?.Answer(_planner.Course, rider, _planner, state, ride.Busy, _steady.At(time, toJump) is HintKind.KeepWithFaster or HintKind.KeepWithSlower) ?? HintKind.None;
         var demands = new Demands(false, HintKind.None, state.Pace, hint, changeSeconds, toJump, keep, own?.Seconds ?? float.PositiveInfinity, ride.Busy > 0f, false);
         _steady.Want(HintChoice.Choose(demands), time);
-        var kind = _steady.At(time);
+        var kind = _steady.At(time, toJump);
         if (isFutile && kind is HintKind.Faster or HintKind.Slower or HintKind.BackUp)
             kind = HintKind.None;
         Pace? wanted = kind switch

@@ -84,8 +84,9 @@ internal sealed class Hint
 
     /// <param name="detail">Text after the label, such as the pace to reach and the reason.</param>
     /// <param name="progress">How close the moment to press is, from 0 to 1, where 1 means now.</param>
-    /// <param name="title">Replaces the label for a hint that holds the pace instead of changing it.</param>
-    public void Show(string detail = "", float progress = 1f, string? title = null)
+    /// <param name="title">Replaces the label.</param>
+    /// <param name="holds">The key holds the pace instead of changing it.</param>
+    public void Show(string detail = "", float progress = 1f, string? title = null, bool holds = false)
     {
         if (!_root.activeSelf)
             _root.SetActive(true);
@@ -102,7 +103,7 @@ internal sealed class Hint
         }
 
         foreach (var key in _keys)
-            key.color = title != null ? HoldColor : _bar != null && now ? NowColor : Color.white;
+            key.color = holds ? HoldColor : _bar != null && now ? NowColor : Color.white;
         if (_bar != null)
             _bar.sizeDelta = new Vector2(BarWidth * Mathf.Clamp01(progress), 14f);
     }

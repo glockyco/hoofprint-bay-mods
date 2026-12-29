@@ -31,6 +31,7 @@ internal sealed class RideSession
     private readonly FearGuide _fearGuide = new();
     private readonly UnheededHints _unheeded = new();
     private HintKind _shown;
+    private bool _isScared;
     private float _restSeconds;
     private int _presses = 1;
     private Fork? _comparedFork;
@@ -129,7 +130,8 @@ internal sealed class RideSession
             wanted = HintKind.None;
         if (_steady.Want(wanted, Time.time))
             _presses = _ride.numTapsRequiredForGaitChange;
-        var kind = _shown = _steady.At(Time.time);
+        var kind = _shown = _steady.At(Time.time, jumpSeconds);
+        _isScared = fear.IsScared;
 
         var (detail, reason) = ("", "");
         if (kind is HintKind.Faster or HintKind.Slower or HintKind.BackUp)
@@ -142,7 +144,7 @@ internal sealed class RideSession
                 // The first key only takes back what the horse has announced.
                 var presses = _presses + (own is { Seconds: > 0f } other && other.IsFaster != kind is HintKind.Faster ? 1 : 0);
                 if (presses > 1)
-                    detail += $" ({presses}x)";
+                    detail += $" ({Texts.Presses(presses)})";
                 reason = Describe(next.Reason);
             }
         }
@@ -213,11 +215,6 @@ internal sealed class RideSession
         }
         var places = _plan.JumpsAhead(_watch);
         _trackAhead.ShowJumps(places, _plan.LengthOnBar);
-        if (Time.time < _messageUntil)
-        {
-            _trackAhead.HideStrip();
-            return;
-        }
 
         var jumps = new List<float>();
         var farthest = _ride.normalizedProgress * _plan.LengthOnBar;
@@ -238,8 +235,10 @@ internal sealed class RideSession
                 jumps.Add(seconds);
         }
 
+        // The large hint shows the key that is due now. The strip would only repeat it, or contradict it
+        // while the horse has to back up or calm down first.
         var paces = new List<(float, string, bool)>();
-        if (Plugin.Help.Value == HelpLevel.Full && _watch.SecondsSinceStart > 0f)
+        if (Plugin.Help.Value == HelpLevel.Full && _watch.SecondsSinceStart > 0f && !_watch.IsBalking && !_isScared && _shown != HintKind.BackUp)
         {
             var from = _watch.Soon.Pace;
             var own = _watch.Announced;
@@ -247,7 +246,8 @@ internal sealed class RideSession
             {
                 if (change.Pace == Pace.BackUp || paces.Count == 0 && own?.ComesFirst(_plan.Now.Course, _plan.Now.Rider, _watch.Soon, _watch.Busy, change.Pace) == true)
                     continue;
-                paces.Add((change.Seconds, Lang.ge((Gait)(int)change.Pace), change.Pace > from));
+                if (change.Seconds > 0f)
+                    paces.Add((change.Seconds, Lang.ge((Gait)(int)change.Pace), change.Pace > from));
                 from = change.Pace;
             }
         }
@@ -257,13 +257,13 @@ internal sealed class RideSession
     private void ShowForecast(bool isSlowingDown)
     {
         if (Time.time < _messageUntil)
-            _forecast.ShowOnly(Texts.HelpChanged(Plugin.Help.Value));
+            _forecast.ShowOnly(Texts.HelpChanged(Plugin.Help.Value), atRightEdge: true);
         else if (_watch.IsBalking && Plugin.Help.Value == HelpLevel.Full)
-            _forecast.ShowOnly(Texts.Balks);
+            _forecast.ShowOnly(Texts.Balks, atRightEdge: true);
         else if (_restSeconds > 0f)
-            _forecast.ShowOnly(Texts.Rest(Mathf.CeilToInt(_restSeconds)));
+            _forecast.ShowOnly(Texts.Rest(Mathf.CeilToInt(_restSeconds)), atRightEdge: true);
         else if (Plugin.Help.Value != HelpLevel.Full || !Plugin.Forecast.Value)
-            _forecast.ShowOnly("");
+            _forecast.ShowOnly("", atRightEdge: true);
         else
             _forecast.Update(_plan.Now, _plan.WhatHelps, _watch, isSlowingDown);
     }
@@ -276,7 +276,8 @@ internal sealed class RideSession
         _forecast.ShowOnly(
             Time.time < _messageUntil ? Texts.HelpChanged(Plugin.Help.Value)
             : Plugin.Help.Value != HelpLevel.Off ? _notes.Review()
-            : ""
+            : "",
+            atRightEdge: false
         );
     }
 

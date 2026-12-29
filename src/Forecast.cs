@@ -46,12 +46,12 @@ internal sealed class Forecast
     }
 
     /// <summary>
-    /// Shows only a text, such as the tip after a ride, or hides everything when it is empty. The
-    /// game opens its results on the right, so the text goes to the left edge.
+    /// Shows only a text, such as the tip after a ride, or hides everything when it is empty. During a
+    /// ride the strip fills the left edge, and after it the game opens its results on the right.
     /// </summary>
-    public void ShowOnly(string text)
+    public void ShowOnly(string text, bool atRightEdge)
     {
         _pointer.gameObject.SetActive(false);
-        _box.Show(text, atRightEdge: false);
+        _box.Show(text, atRightEdge);
     }
 }

@@ -106,11 +106,9 @@ internal sealed class TrackAhead
         HideFrom(_slower, slower);
     }
 
-    public void HideStrip() => _strip.gameObject.SetActive(false);
-
     public void Hide()
     {
-        HideStrip();
+        _strip.gameObject.SetActive(false);
         HideFrom(_barMarks, 0);
     }
 

@@ -65,4 +65,24 @@ public sealed class HintChoiceTests
         Assert.Equal(HintKind.OtherPath, HintChoice.Choose(fork with { Change = Change(Pace.Gallop, 0f), ChangeSeconds = 0f }));
         Assert.Equal(HintKind.Jump, HintChoice.Choose(fork with { JumpSeconds = 0.5f }));
     }
+
+    /// <summary>In ten recorded rides the jump hint flashed up 24 times for up to 0.21 s while the horse was still changing its pace.</summary>
+    [Fact]
+    public void AJumpHintDoesNotFlashUpWhileTheHorseChangesItsPace()
+    {
+        var steady = new SteadyChoice();
+        steady.Want(HintKind.Jump, 10f);
+
+        Assert.Equal(HintKind.None, steady.At(10.2f, 1.2f));
+        Assert.Equal(HintKind.Jump, steady.At(10.25f, 1.15f));
+    }
+
+    [Fact]
+    public void AJumpHintThatIsDueSoonComesAtOnce()
+    {
+        var steady = new SteadyChoice();
+        steady.Want(HintKind.Jump, 10f);
+
+        Assert.Equal(HintKind.Jump, steady.At(10f, 0.5f));
+    }
 }

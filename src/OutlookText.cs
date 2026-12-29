@@ -58,14 +58,14 @@ internal static class OutlookText
         return card;
     }
 
-    /// <summary>One word during the ride, or nothing while all is well.</summary>
+    /// <summary>A few words during the ride, or nothing while all is well.</summary>
     public static string Status(in Outlook outlook)
     {
         if (outlook.FinishChance < 0.9f)
             return Paint(outlook.FinishChance < 0.6f ? Bad : Warning, Texts.Risky);
         if (outlook.TimeLimit <= 0f || TimeColor(outlook) is not { } color)
             return "";
-        return Paint(color, color == Bad ? Texts.TooSlow : Texts.Tight);
+        return Paint(color, color == Bad ? Texts.OverLimitBy(Mathf.CeilToInt(outlook.Seconds - outlook.TimeLimit)) : Texts.Tight);
     }
 
     private static string? TimeColor(in Outlook outlook) =>

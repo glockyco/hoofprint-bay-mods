@@ -46,6 +46,8 @@ internal sealed class HintBoard
             _visible?.Hide();
         _visible = hint;
         var text = reason.Length > 0 ? $"{detail}\n<size=78%>{reason}</size>" : detail;
-        hint?.Show(text, progress, kind is HintKind.KeepWithFaster or HintKind.KeepWithSlower ? Texts.KeepPace : null);
+        var holds = kind is HintKind.KeepWithFaster or HintKind.KeepWithSlower;
+        var title = holds ? Texts.KeepPace : kind == HintKind.Jump && progress >= 1f ? Texts.Now : null;
+        hint?.Show(text, progress, title, holds);
     }
 }

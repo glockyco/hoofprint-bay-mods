@@ -78,12 +78,18 @@ internal static class HintChoice
 }
 
 /// <summary>
-/// Waits a moment before a new kind of hint, so that nothing flashes up for an instant. A jump comes at
-/// once, because its bar has to start on time.
+/// Waits a moment before a new kind of hint, so that nothing flashes up for an instant. A jump whose key
+/// is due soon comes at once.
 /// </summary>
 internal sealed class SteadyChoice
 {
     public const float Seconds = 0.15f;
+
+    /// <summary>A change of pace takes this long to show, and until then the next jump seems to be the next thing to do.</summary>
+    private const float JumpSeconds = 0.22f;
+
+    /// <summary>A jump key due sooner than this has no time to wait.</summary>
+    private const float SoonSeconds = 0.8f;
 
     private HintKind _wanted;
     private float _since;
@@ -97,5 +103,10 @@ internal sealed class SteadyChoice
         return true;
     }
 
-    public HintKind At(float time) => _wanted == HintKind.Jump || time >= _since + Seconds ? _wanted : HintKind.None;
+    /// <param name="jumpSeconds">Until the jump key is due, or infinity.</param>
+    public HintKind At(float time, float jumpSeconds)
+    {
+        var wait = _wanted != HintKind.Jump ? Seconds : jumpSeconds > SoonSeconds ? JumpSeconds : 0f;
+        return time >= _since + wait ? _wanted : HintKind.None;
+    }
 }

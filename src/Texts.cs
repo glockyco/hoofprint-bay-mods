@@ -8,12 +8,14 @@ namespace RidingPrompts;
 /// </summary>
 internal static class Texts
 {
+    public static string Now => In("Now!", "Jetzt!");
+    public static string Presses(int presses) => In($"press {presses}x", $"{presses}x drücken");
     public static string KeepPace => In("Keep the pace", "Tempo halten");
     public static string WantsFaster => In("the horse wants to speed up", "das Pferd will schneller werden");
     public static string WantsSlower => In("the horse wants to slow down", "das Pferd will langsamer werden");
     public static string MakeRoom => In("make room for the jump", "Platz für den Anlauf");
     public static string TooClose => In("too close", "zu nah dran");
-    public static string StopBeforeWorried => In("stop before it gets worried", "anhalten, bevor es Angst bekommt");
+    public static string StopBeforeWorried => In("before it gets worried", "bevor es Angst bekommt");
     public static string ForScare => In("something scary ahead", "gleich wird es unheimlich");
     public static string CalmItDown => In("it is getting too stressed", "es ist zu gestresst");
     public static string Balks => In("Wait a moment, your horse has balked", "Warte kurz, dein Pferd stockt");
@@ -32,7 +34,7 @@ internal static class Texts
     public static string TooWeak => In("too little strength", "zu wenig Kraft");
     public static string TooWild => In("too much energy, exercise it first", "zu viel Energie, erst bewegen");
     public static string TooScared => In("scared on the way", "erschrickt unterwegs");
-    public static string TooSlow => In("too slow", "zu langsam");
+    public static string OverLimitBy(int seconds) => In($"{seconds} s over the limit", $"{seconds} s über dem Limit");
     public static string OverTimeLimit => In("over the time limit", "über dem Zeitlimit");
     public static string Overworked => In("overworked", "überanstrengt");
     public static string LowConfidence => In("low confidence", "wenig Vertrauen");
@@ -68,7 +70,7 @@ internal static class Texts
     public static string KeyNotPressed => In("jump key not pressed in time", "Sprungtaste nicht rechtzeitig gedrückt");
     public static string ReasonUnclear => In("reason unclear", "Grund unklar");
 
-    public static string AllJumpsOnTime(int jumps) => In($"All {jumps} jumps on time", $"Alle {jumps} Sprünge rechtzeitig");
+    public static string AllJumpsOnTime(int jumps) => In($"All {jumps} jumps well timed", $"Alle {jumps} Sprünge gut getimt");
 
     public static string JumpsTooLate(int late, int jumps) => In($"{late} of {jumps} jumps too late", $"{late} von {jumps} Sprüngen zu spät");
 
