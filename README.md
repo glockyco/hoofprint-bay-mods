@@ -64,15 +64,22 @@ The mod is in German if your game is, otherwise in English.
 
 ## Development
 
-You need the game with BepInEx, started at least once. If it isn't in the CrossOver bottle `Steam`, set `GamePath` in `Local.props`.
+You can build the mod without the game. `lib/` holds the names from the game's code that the compiler needs. Those files come from the game and are not covered by the MIT license.
 
 ```sh
 nix develop
-dotnet build RidingPrompts.csproj -t:Deploy   # build and copy into the game
+dotnet build RidingPrompts.csproj -c Release  # build
 dotnet test tests                             # simulated rides on every course
+dotnet build RidingPrompts.csproj -t:Deploy   # build and copy into the game
 ```
 
+`Deploy` looks for the game in the CrossOver bottle `Steam`. Set `GamePath` in `Local.props` if yours is elsewhere.
+
 `Planner` works out the best pace for every point of the course before the ride. `Guide` reads the plan from the horse's current position, and `HintChoice` picks the hint to show. If a hint is wrong, fix the planner's rules or costs. Don't add an exception where the hint is displayed.
+
+### After a game update
+
+Start the game once with BepInEx, then run `tools/update_references.sh GAME_FOLDER` and build. The build fails where the mod uses something that the update renamed or removed.
 
 The riding rules in `src/Planning/RideRules.cs` and `src/Planning/Scare.cs` are copied from the game and can go out of date when it updates. To check, turn on "Save a log of each ride on this computer" in the settings, ride a few courses and look at the strength model error:
 
@@ -83,3 +90,12 @@ python3 tools/ride_report.py GAME_FOLDER/BepInEx/RidingPrompts
 If fences were added or changed, read them again with `uv run --with UnityPy python tools/read_fences.py GAME_FOLDER`.
 
 `tools/test_package.sh BEPINEX_ZIP` builds a zip for testers with BepInEx and the mod, and ride logs turned on.
+
+### Releasing a version
+
+1. Set `Version` in `RidingPrompts.csproj` and add a section for it to `CHANGELOG.md`.
+2. Push a tag such as `v0.2.0`. GitHub builds the DLL and attaches it to a draft release.
+3. Download that DLL and ride with it in the game, because the tests only simulate rides.
+4. Publish the draft. After that, its files and tag can't be changed.
+
+`gh attestation verify RidingPrompts.dll --repo glockyco/hoofprint-bay-riding-prompts` shows whether GitHub built a DLL from this repository.
