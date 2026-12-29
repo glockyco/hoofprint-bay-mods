@@ -29,6 +29,9 @@ internal static class RideRules
     public const int ConfidentTrust = 33;
     public const float RefusalChance = 0.3f;
 
+    /// <summary>The horse changes its pace by itself only this long after a jump, a fall or a refusal.</summary>
+    public const float OwnChangePause = 0.5f;
+
     /// <summary>A mistake costs 4 penalties in a competition, and each second over the limit costs a quarter.</summary>
     public const float SecondsPerMistake = 16f;
 

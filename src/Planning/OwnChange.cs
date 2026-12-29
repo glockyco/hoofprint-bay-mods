@@ -10,7 +10,8 @@ namespace RidingPrompts;
 /// Until it is due. It stays announced below zero, because a horse that is jumping changes its pace only
 /// after the landing.
 /// </param>
-internal readonly record struct OwnChange(bool IsFaster, float Seconds)
+/// <param name="Pause">How long it lets the last jump settle before it changes its pace, however long that is due.</param>
+internal readonly record struct OwnChange(bool IsFaster, float Seconds, float Pause = 0f)
 {
     /// <summary>The game announces it this long before.</summary>
     public const float WarningSeconds = 2f;
@@ -18,20 +19,29 @@ internal readonly record struct OwnChange(bool IsFaster, float Seconds)
     /// <summary>It is worth stopping when it costs this many seconds.</summary>
     private const float WorthStopping = 2f;
 
-    /// <summary>In less time than this nobody notices a hint and presses its key.</summary>
-    private const float TimeForKey = 0.5f;
+    /// <summary>In less time than this nobody notices a new hint and presses its key. One that is on the screen stays longer.</summary>
+    private const float TimeForNewHint = 0.65f;
+    private const float TimeForKey = 0.2f;
+
+    /// <summary>From a new hint until the horse has the pace it asks for.</summary>
+    private const float TimeForChange = 1f;
+
+    /// <summary>Until the horse has the other pace.</summary>
+    public float MadeIn => Math.Max(0f, Math.Max(Seconds, Pause));
 
     /// <summary>
-    /// Whether the horse gets to the pace in time without a key. A press would not take the announcement
-    /// back, so the horse would make two steps. Where the next jump, gate or scary thing comes before that,
-    /// the key is needed all the same.
+    /// Whether the rider should leave the horse to its own change for now, because a press would only add a
+    /// second step. That is so if the horse gets to the wanted pace in time without a key, before the next
+    /// jump, gate or scary thing. Once the change is due no key takes it back, so the rider waits for it
+    /// unless that leaves too little time for the wanted pace.
     /// </summary>
-    public bool Reaches(Course course, Rider rider, in RideState state, float busySeconds, Pace wanted)
+    public bool ComesFirst(Course course, Rider rider, in RideState state, float busySeconds, Pace wanted)
     {
-        if (Seconds <= 0f || (int)wanted - (int)state.Pace != (IsFaster ? 1 : -1))
+        var isDue = Seconds <= 0f;
+        if (!isDue && (int)wanted - (int)state.Pace != (IsFaster ? 1 : -1))
             return false;
         var place = state.Place + RideRules.FlightSpeed(state.Pace) * busySeconds;
-        var then = place + RideRules.Speed(state.Pace) * Math.Max(0f, Seconds - busySeconds);
+        var then = place + RideRules.Speed(state.Pace) * (Math.Max(0f, MadeIn - busySeconds) + (isDue ? TimeForChange : 0f));
         var next = course.NextJump(place);
         if (wanted >= Pace.Walk && next < course.Jumps.Count && then >= course.Jumps[next].TakeOffAt(wanted))
             return false;
@@ -50,16 +60,17 @@ internal readonly record struct OwnChange(bool IsFaster, float Seconds)
 
     /// <summary>
     /// The pace that is left after the change once it is due. A horse that was in the air then makes it
-    /// after the landing, even if the rider has asked for another pace in the meantime.
+    /// a moment after the landing, even if the rider has asked for another pace in the meantime.
     /// </summary>
     public Pace After(Pace pace, Pace fastest) =>
         Seconds > 0f ? pace : (Pace)Math.Clamp((int)pace + (IsFaster ? 1 : -1), (int)Pace.BackUp, (int)fastest);
 
     /// <summary>The key that stops the change, or none if the change does little harm.</summary>
     /// <param name="busySeconds">How long the horse is still in the air.</param>
-    public HintKind Answer(Course course, Rider rider, Planner planner, in RideState state, float busySeconds)
+    /// <param name="isShown">The hint for this key is on the screen already.</param>
+    public HintKind Answer(Course course, Rider rider, Planner planner, in RideState state, float busySeconds, bool isShown)
     {
-        if (Seconds < TimeForKey || (IsFaster ? state.Pace >= course.Fastest : state.Pace <= Pace.BackUp))
+        if (Seconds < (isShown ? TimeForKey : TimeForNewHint) || (IsFaster ? state.Pace >= course.Fastest : state.Pace <= Pace.BackUp))
             return HintKind.None;
         // Near something scary every key for more speed adds stress, and a horse with too much of it runs away.
         if (!IsFaster && IsNearScare(course, rider, state.Place))

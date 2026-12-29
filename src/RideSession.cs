@@ -114,11 +114,11 @@ internal sealed class RideSession
             fear.IsScared,
             fear.Hint,
             _watch.Soon.Pace,
-            full && change is { } wish && own?.Reaches(_plan.Now.Course, _plan.Now.Rider, _watch.Soon, _watch.Busy, wish.Pace) != true ? change : null,
-            full && ahead.Count > 0 && own?.Reaches(_plan.Now.Course, _plan.Now.Rider, _watch.Soon, _watch.Busy, ahead[0].Pace) != true ? ahead[0].Seconds : float.PositiveInfinity,
+            full && change is { } wish && own?.ComesFirst(_plan.Now.Course, _plan.Now.Rider, _watch.Soon, _watch.Busy, wish.Pace) != true ? change : null,
+            full && ahead.Count > 0 && own?.ComesFirst(_plan.Now.Course, _plan.Now.Rider, _watch.Soon, _watch.Busy, ahead[0].Pace) != true ? ahead[0].Seconds : float.PositiveInfinity,
             jumpSeconds,
             full && Plugin.PaceWarnings.Value && own is { } whim
-                ? whim.Answer(_plan.Now.Course, _plan.Now.Rider, _plan.Now.Planner, _watch.Soon, _watch.Busy)
+                ? whim.Answer(_plan.Now.Course, _plan.Now.Rider, _plan.Now.Planner, _watch.Soon, _watch.Busy, _shown is HintKind.KeepWithFaster or HintKind.KeepWithSlower)
                 : HintKind.None,
             own?.Seconds ?? float.PositiveInfinity,
             _watch.Busy > 0f,
@@ -245,7 +245,7 @@ internal sealed class RideSession
             var own = _watch.Announced;
             foreach (var change in ahead)
             {
-                if (change.Pace == Pace.BackUp || paces.Count == 0 && own?.Reaches(_plan.Now.Course, _plan.Now.Rider, _watch.Soon, _watch.Busy, change.Pace) == true)
+                if (change.Pace == Pace.BackUp || paces.Count == 0 && own?.ComesFirst(_plan.Now.Course, _plan.Now.Rider, _watch.Soon, _watch.Busy, change.Pace) == true)
                     continue;
                 paces.Add((change.Seconds, Lang.ge((Gait)(int)change.Pace), change.Pace > from));
                 from = change.Pace;

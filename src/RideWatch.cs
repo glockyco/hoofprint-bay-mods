@@ -23,6 +23,8 @@ internal sealed class RideWatch
     private float _obeysFrom;
     private Pace _fastest = Pace.Gallop;
     private float _correction;
+    private float _landsAt = float.NegativeInfinity;
+    private float _calmFrom = float.NegativeInfinity;
 
     public RideWatch(Sidescroller ride)
     {
@@ -49,7 +51,7 @@ internal sealed class RideWatch
     /// <summary>What the horse has announced to do by itself, or null. The game takes it back when the horse has done it or was stopped.</summary>
     public OwnChange? Announced =>
         _ride.showedGaitChangeWarning && !_ride.isExplosive
-            ? new OwnChange(_ride.unplannedGaitChangeFaster, _ride.timestampNextUnplannedGaitChange - Time.time)
+            ? new OwnChange(_ride.unplannedGaitChangeFaster, _ride.timestampNextUnplannedGaitChange - Time.time, _calmFrom - Time.time)
             : null;
 
     /// <summary>Where the horse was stopped when it backed up.</summary>
@@ -99,9 +101,13 @@ internal sealed class RideWatch
         {
             JumpedAfter = -_timing.DistanceToTakeOff(Jumped, _ride.currentGait) / _ride.movementSpeed;
             _obeysFrom = Time.time + RideRules.ReadySeconds(Jumped.idealAirtime, _ride.horse.Data.trust);
+            _landsAt = Time.time + RideRules.FlightSeconds(Jumped.idealAirtime);
             _jumpedOver = Jumped;
             Next = FindNext();
         }
+
+        // The game sets its own timestamp at the take-off and again after the landing.
+        _calmFrom = Math.Max(_landsAt, _ride.timestampLastObstacleInteraction) + RideRules.OwnChangePause;
 
         var covered = _ride.movingGroundStartPos.x - _ride.movingGround.position.x;
         if (Next != null)
@@ -115,6 +121,9 @@ internal sealed class RideWatch
     {
         var gait = _ride.currentGait >= Gait.WALK ? _ride.currentGait : Gait.TROT;
         var speed = _ride.currentGait >= Gait.WALK && _ride.movementSpeed > 0f ? _ride.movementSpeed : RideRules.Speed(Pace.Trot);
+        // A change that is due comes before the take-off, and then the horse has another pace for the jump.
+        if (Announced is { Seconds: <= 0f } own && Soon.Pace is >= Pace.Walk and var soon && own.MadeIn < _timing.DistanceToTakeOff(obstacle, gait) / speed)
+            (gait, speed) = ((Gait)(int)soon, RideRules.Speed(soon));
         return _timing.DistanceToTakeOff(obstacle, gait) / speed + FenceReader.Read(obstacle, 0f).Try((Pace)(int)gait, _ride.currentStrength).Key.Cue;
     }
 

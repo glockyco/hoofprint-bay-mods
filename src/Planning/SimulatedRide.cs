@@ -30,6 +30,9 @@ internal sealed class SimulatedRide
     private float _flight;
     private float _clear;
 
+    /// <summary>When the last jump, fall or refusal is long enough ago for the horse's own change.</summary>
+    private float _calmFrom;
+
     /// <summary>When the horse changes its pace by itself, in which direction, and whether it has shown it.</summary>
     private float _whimAt;
     private bool _isWhimFaster;
@@ -62,7 +65,7 @@ internal sealed class SimulatedRide
     public bool HeedsWarnings { get; init; }
 
     /// <summary>What the horse is about to do by itself, or null.</summary>
-    public OwnChange? Announced => _isAnnounced ? new OwnChange(_isWhimFaster, _whimAt - Seconds) : null;
+    public OwnChange? Announced => _isAnnounced ? new OwnChange(_isWhimFaster, _whimAt - Seconds, _calmFrom - Seconds) : null;
 
     public float Tick { get; init; } = 0.05f;
 
@@ -223,7 +226,7 @@ internal sealed class SimulatedRide
                     Note(_target.ToString());
                 }
             }
-            if (Seconds >= _whimAt && Busy <= 0f)
+            if (Seconds >= _whimAt && Seconds >= _calmFrom && Busy <= 0f)
             {
                 FollowOwnIdea();
                 PlanWhim();
@@ -278,8 +281,10 @@ internal sealed class SimulatedRide
         {
             Refusals++;
             Note("REFUSAL");
-            State = State with { Pace = Pace.Stand, Place = Math.Max(0f, State.Place - 0.4f) };
+            // Without a jump it walks on to the point of refusal and stays there.
+            State = State with { Pace = Pace.Stand, Place = jump.IsRefusedAt(State.Pace) ? Math.Max(State.Place, jump.RefusedAt) : Math.Max(0f, State.Place - 0.4f) };
             Busy = 1.5f;
+            _calmFrom = Seconds + Busy + RideRules.OwnChangePause;
             return false;
         }
         var flight = jump.Try(State.Pace, State.Strength);
@@ -290,6 +295,7 @@ internal sealed class SimulatedRide
             Note($"FALLS over it, needs {jump.StrengthNeeded(State.Pace)}");
             State = new RideState(jump.AfterFall, Pace.Stand, Math.Max(0.1f, State.Strength - cost));
             (Busy, _flight, _clear) = (RideRules.FallSeconds, RideRules.FallSeconds, 0f);
+            _calmFrom = Seconds + Busy + RideRules.OwnChangePause;
             return true;
         }
         if (isMissed)
@@ -298,6 +304,7 @@ internal sealed class SimulatedRide
             Note($"KNOCK needs {jump.StrengthNeeded(State.Pace)}");
         }
         _flight = RideRules.FlightSeconds(jump.Airtime);
+        _calmFrom = Seconds + _flight + RideRules.OwnChangePause;
         _clear = RideRules.ClearSeconds(jump.Airtime);
         Busy = RideRules.ReadySeconds(jump.Airtime, _rider.Trust);
         State = State with { Strength = State.Strength - cost };
