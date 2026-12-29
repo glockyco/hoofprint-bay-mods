@@ -139,8 +139,10 @@ internal sealed class RideSession
             else if (demands.Change is { } next)
             {
                 detail = next.Pace > Pace.Stand ? ": " + Lang.ge((Gait)(int)next.Pace) : "";
-                if (_presses > 1)
-                    detail += $" ({_presses}x)";
+                // The first key only takes back what the horse has announced.
+                var presses = _presses + (own is { Seconds: > 0f } other && other.IsFaster != kind is HintKind.Faster ? 1 : 0);
+                if (presses > 1)
+                    detail += $" ({presses}x)";
                 reason = Describe(next.Reason);
             }
         }
