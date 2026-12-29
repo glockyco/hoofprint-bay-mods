@@ -18,7 +18,7 @@ public enum HelpLevel
 }
 
 [HarmonyPatch]
-[BepInPlugin("glockyco.hoofprintbay.ridingprompts", "Riding Prompts", "0.1.0")]
+[BepInPlugin("glockyco.hoofprintbay.ridingprompts", "Riding Prompts", BuildInfo.Version)]
 public sealed class Plugin : BasePlugin
 {
     internal static ConfigEntry<bool> Jumps = null!;

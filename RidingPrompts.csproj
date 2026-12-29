@@ -32,4 +32,14 @@
   <Target Name="Deploy" DependsOnTargets="Build">
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(GamePath)/BepInEx/plugins/RidingPrompts" />
   </Target>
+
+  <!-- BepInEx needs the version as a constant. -->
+  <Target Name="WriteBuildInfo" BeforeTargets="CoreCompile" Inputs="$(MSBuildProjectFile)" Outputs="$(IntermediateOutputPath)BuildInfo.cs">
+    <WriteLinesToFile File="$(IntermediateOutputPath)BuildInfo.cs" Overwrite="true" Lines="namespace RidingPrompts%3B internal static class BuildInfo { public const string Version = &quot;$(Version)&quot;%3B }" />
+  </Target>
+  <Target Name="IncludeBuildInfo" AfterTargets="WriteBuildInfo" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)BuildInfo.cs" />
+    </ItemGroup>
+  </Target>
 </Project>
