@@ -18,6 +18,8 @@ internal sealed class GuidedRide
     private (HintKind Kind, Pace Pace)? _before;
     private int _pressesBefore;
     private float _since;
+    private float _farthest = -1f;
+    private float _stall;
     private readonly float[] _last = [float.NegativeInfinity, float.NegativeInfinity];
 
     public GuidedRide(Course course, Rider rider, Planner planner, int seed, float reaction = 0.35f, double overlooks = 0, RideState? from = null, float hiddenStop = 0f, Preparation? plan = null)
@@ -36,6 +38,9 @@ internal sealed class GuidedRide
 
     public List<string> Story { get; } = [];
 
+    /// <summary>The longest time without getting on, not counting the time in which the plan lets the horse rest.</summary>
+    public float LongestStall { get; private set; }
+
     public int Hints { get; private set; }
 
     /// <summary>The steps of the ride without hints, because following them did not help.</summary>
@@ -53,6 +58,9 @@ internal sealed class GuidedRide
     private Pace? Follow(Course course, Rider rider, SimulatedRide ride, float time)
     {
         var state = ride.Soon;
+        _stall = ride.State.Place > _farthest + 0.5f ? 0f : ride.State.Pace == Pace.Stand && _before == null ? _stall : _stall + ride.Tick;
+        LongestStall = Math.Max(LongestStall, _stall);
+        _farthest = _stall == 0f ? ride.State.Place : _farthest;
         _wayBack.Update(ride.State, state.Pace);
         var isFutile = _unheeded.AreFutile(ride.State.Place, ride.State.Pace, time, ride.Presses > _presses);
         _presses = ride.Presses;
@@ -60,7 +68,7 @@ internal sealed class GuidedRide
             Futile++;
         KeepUpWithTheLimit(course, rider, ride, time);
         var ahead = _guide.Changes(state, ride.Busy, 3f);
-        if (ahead.Count > 0 && ahead[0].Pace == Pace.BackUp && _renewal.For(ride.State.Place, _wayBack.StopsAt) is { } renewed && renewed != _planner)
+        if (ahead.Count > 0 && ahead[0].Pace == Pace.BackUp && _renewal.For(_wayBack.StopsAt) is { } renewed && renewed != _planner)
         {
             _planner = renewed;
             _guide = new Guide(renewed.Course, rider, renewed);

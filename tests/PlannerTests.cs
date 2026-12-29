@@ -164,7 +164,7 @@ public sealed class FreshStartTests : PlannerTests
                 var start = new RideState(Math.Max(0f, jump.TakeOffAt(Pace.Walk) - 0.4f), Pace.Stand, strength / 2f);
                 // Further on, the horse's own ideas lead to refusals that have nothing to do with this start.
                 var end = Math.Min(course.Length, jump.Place + 30f);
-                var left = course.WithoutScaresBefore(start.Place) with { Length = end, Jumps = course.Jumps.Where(other => other.Place < end).ToList() };
+                var left = course with { Length = end, Jumps = course.Jumps.Where(other => other.Place < end).ToList() };
                 var ride = new GuidedRide(left, rider, new Planner(left, rider, 1f), seed: 1, from: start).Ride;
                 Assert.True((ride.HasArrived || ride.IsOutOfStrength || ride.HasBolted) && ride.Refusals <= 2, $"{rider} before the fence at {jump.Place} m: {ride.Refusals} refusals, {ride.State}");
             }
@@ -207,7 +207,7 @@ public sealed class DeadEndTests : PlannerTests
                 // Without a run-up, no hint could help.
                 if (start.Place > end - 5f || course.Jumps.Any(other => other.Place > jump.Place && other.TakeOffAt(Pace.Canter) < start.Place + 1.2f))
                     continue;
-                var left = course.WithoutScaresBefore(start.Place) with { Length = end, Jumps = course.Jumps.Where(other => other.Place < end).ToList() };
+                var left = course with { Length = end, Jumps = course.Jumps.Where(other => other.Place < end).ToList() };
                 var ride = new GuidedRide(left, rider, new Planner(left, rider, 1f), seed: 1, from: start, hiddenStop: start.Place - 0.1f);
                 var backUps = ride.Story.Count(line => line.Contains("hint BackUp"));
                 Assert.True(ride.Ride.Seconds < 60f && backUps <= 2, $"{rider} behind the fence at {jump.Place} m: {ride.Ride.Seconds:F0} s, {backUps} times back, {ride.Ride.State}");

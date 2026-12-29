@@ -46,27 +46,16 @@ internal static class RideForecast
     {
         const int rides = 60;
         var random = new Random(1);
-        var renewal = new PlanRenewal(course, rider, planner.TimeWeight, planner.IsRough);
         var (succeeded, weak, scared, slow, refused, knocked) = (0, 0, 0, 0, 0, 0);
         var mistakes = 0;
         var times = new List<float>();
         for (var i = 0; i < rides; i++)
         {
-            var plan = planner;
             var ride = new SimulatedRide(
                 course,
                 rider,
                 random,
-                (ride, _) =>
-                {
-                    if (ride.Busy > 0f)
-                        return null;
-                    var advice = plan.Advise(ride.Soon);
-                    if (advice != Pace.BackUp || renewal.For(ride.State.Place) is not { } renewed || renewed == plan)
-                        return advice;
-                    plan = renewed;
-                    return plan.Advise(ride.Soon);
-                }
+                (ride, _) => ride.Busy > 0f ? null : planner.Advise(ride.Soon)
             )
             {
                 Tick = 0.1f,

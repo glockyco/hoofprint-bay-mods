@@ -268,8 +268,6 @@ internal sealed class Planner
                 _nextScare[i] = scare;
             _notices[from] = scare;
             _leaves[to] = scare;
-            for (var i = to + 1; i < _places; i++)
-                _backLimit[i] = Math.Max(_backLimit[i], _at[Math.Min(to + 1, _places - 1)]);
         }
         var nextGate = _course.Gates.Count;
         for (var i = _places - 1; i >= 0; i--)
@@ -406,7 +404,11 @@ internal sealed class Planner
         {
             var back = PointBehind(cell);
             var seconds = (place - back) / -RideRules.Speed(pace);
-            return back < _backLimit[cell] ? float.PositiveInfinity : _restWeight * seconds + Value(back, pace, strength + rate * seconds);
+            if (back < _backLimit[cell])
+                return float.PositiveInfinity;
+            // On the way back past something scary the horse is frightened of it again.
+            var fright = _leaves[cell - 1] is { } behind && behind.Fastest(_rider.Trust) == Pace.Walk ? _costOfMistake + CostOfHalt(behind) : 0f;
+            return fright + _restWeight * seconds + Value(back, pace, strength + rate * seconds);
         }
 
         var jump = pace >= Pace.Gallop ? _gallopTakeOff[cell] : _takeOff[cell];

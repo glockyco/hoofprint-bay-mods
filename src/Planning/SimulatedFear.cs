@@ -72,6 +72,9 @@ internal sealed class SimulatedFear
             _next++;
             (_hasNoticed, _haltAt) = (false, float.PositiveInfinity);
         }
+        // A horse that backs up past the thing is frightened of it again.
+        while (_next > 0 && state.Place < _scares[_next - 1].Place)
+            (_next, _hasNoticed, _haltAt) = (_next - 1, true, float.PositiveInfinity);
         var isNear = _next < _scares.Length && state.Place >= _scares[_next].NoticedFrom(_trust);
         if (!isNear)
             _hasNoticed = false;

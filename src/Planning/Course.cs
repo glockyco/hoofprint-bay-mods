@@ -103,20 +103,6 @@ internal sealed record Course(
         return next;
     }
 
-    /// <summary>The course for a horse that has got this far. What it has passed no longer frightens it.</summary>
-    public Course WithoutScaresBefore(float place)
-    {
-        if (Scares.Count == 0 || Scares[0].Place > place)
-            return this;
-        var ahead = new List<Scare>();
-        foreach (var scare in Scares)
-        {
-            if (scare.Place > place)
-                ahead.Add(scare);
-        }
-        return this with { Scares = ahead };
-    }
-
     /// <summary>What scary things do to the pace on the way from one place to another. Null means that the horse balks.</summary>
     public Pace? PaceAfterScares(float from, float to, Pace pace, float trust)
     {
