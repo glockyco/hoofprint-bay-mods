@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The jump hint says "Now!" when it is time to press.
+- The jump hint says "Now!", early enough to react to it.
 - Jump hints no longer flash up while the horse changes pace.
 - The strip no longer shows a key that contradicts the large hint.
 - "Wait" beside the horse says when to press nothing, and why.

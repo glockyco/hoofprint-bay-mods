@@ -72,7 +72,7 @@ internal sealed class RideLog
     }
 
     /// <summary>Notes the hint when it appears, changes or disappears.</summary>
-    /// <param name="isDue">Whether the bar of a jump is full. All other hints appear when their key is due.</param>
+    /// <param name="isDue">Whether a jump hint says to press now. All other hints appear when their key is due.</param>
     public void Shown(HintKind kind, bool isDue, string detail, string reason)
     {
         var isAction = kind is HintKind.Jump or HintKind.OtherPath or HintKind.Praise;

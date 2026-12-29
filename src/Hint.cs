@@ -82,15 +82,15 @@ internal sealed class Hint
     }
 
     /// <param name="detail">Text after the label, such as the pace to reach and the reason.</param>
-    /// <param name="progress">How close the moment to press is, from 0 to 1, where 1 means now.</param>
     /// <param name="title">Replaces the label.</param>
     /// <param name="keyColor">Colors the key.</param>
-    public void Show(string detail = "", float progress = 1f, string? title = null, Color? keyColor = null)
+    /// <param name="progress">How full the bar is, from 0 to 1.</param>
+    /// <param name="isDue">Whether a hint with a bar says to press now.</param>
+    public void Show(string detail, string? title, Color? keyColor, float progress, bool isDue)
     {
         if (!_root.activeSelf)
             _root.SetActive(true);
 
-        var now = progress >= 1f;
         var text = (title ?? _label) + detail;
         if (_shown != text)
         {
@@ -102,7 +102,7 @@ internal sealed class Hint
         }
 
         foreach (var key in _keys)
-            key.color = keyColor ?? (_bar != null && now ? NowColor : Color.white);
+            key.color = keyColor ?? (_bar != null && isDue ? NowColor : Color.white);
         if (_bar != null)
             _bar.sizeDelta = new Vector2(BarWidth * Mathf.Clamp01(progress), 14f);
     }

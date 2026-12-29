@@ -35,8 +35,9 @@ internal sealed class HintBoard
 
     /// <param name="detail">The pace to reach, or nothing.</param>
     /// <param name="reason">Why, in a smaller line below.</param>
-    /// <param name="progress">For a jump, how close the moment to press is, where 1 means now.</param>
-    public void Show(HintKind kind, string detail, string reason, float progress)
+    /// <param name="progress">For a jump, how full its bar is.</param>
+    /// <param name="isDue">Whether the rider should press now.</param>
+    public void Show(HintKind kind, string detail, string reason, float progress, bool isDue)
     {
         var hint = kind switch
         {
@@ -58,7 +59,7 @@ internal sealed class HintBoard
             HintKind.KeepWithSlower => AgainstSpeeding,
             _ => null,
         };
-        var title = keyColor != null ? Texts.KeepPace : kind == HintKind.Jump && progress >= 1f ? Texts.Now : null;
-        hint?.Show(text, progress, title, keyColor);
+        var title = keyColor != null ? Texts.KeepPace : kind == HintKind.Jump && isDue ? Texts.Now : null;
+        hint?.Show(text, title, keyColor, progress, isDue);
     }
 }

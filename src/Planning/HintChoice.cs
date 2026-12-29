@@ -45,6 +45,12 @@ internal static class HintChoice
     /// <summary>The jump hint appears this long before its key is due.</summary>
     public const float JumpLeadSeconds = 1.5f;
 
+    /// <summary>
+    /// The key for a jump changes its color this long before the best moment, because a rider who waits
+    /// for the color presses about a quarter of a second after it. The bar is full at the best moment itself.
+    /// </summary>
+    public const float ReactionSeconds = 0.25f;
+
     /// <summary>A change that the horse makes this long after a jump can still be stopped in the air.</summary>
     private const float KeyInTheAir = 0.7f;
 

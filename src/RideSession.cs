@@ -168,8 +168,9 @@ internal sealed class RideSession
         _restSeconds = rest >= (_restSeconds > 0f ? 0.25f : ShortestRest) ? rest : 0f;
         _waitBox.ShowFrom(WaitPlace, full ? WhyToWait(kind, canAct && fear.IsScared && fear.Hint == HintKind.None) : "");
         var progress = 1f - Mathf.Clamp01(jumpSeconds / HintChoice.JumpLeadSeconds);
-        _board.Show(kind, detail, reason, kind == HintKind.Jump ? progress : 1f);
-        _log?.Shown(kind, kind != HintKind.Jump || progress >= 1f, detail, reason);
+        var isDue = kind != HintKind.Jump || jumpSeconds <= HintChoice.ReactionSeconds;
+        _board.Show(kind, detail, reason, progress, isDue);
+        _log?.Shown(kind, isDue, detail, reason);
         return kind == HintKind.Slower;
     }
 
@@ -284,7 +285,7 @@ internal sealed class RideSession
 
     private void ShowReview()
     {
-        _board.Show(HintKind.None, "", "", 1f);
+        _board.Show(HintKind.None, "", "", 1f, isDue: false);
         _waitBox.ShowFrom(WaitPlace, "");
         _trackAhead.Hide();
         _praiseMark.Update(false);
