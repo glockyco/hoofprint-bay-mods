@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2
 
 - The jump hint says "Now!", early enough to react to it.
 - Jump hints no longer flash up while the horse changes pace.
