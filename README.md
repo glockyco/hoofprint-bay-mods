@@ -5,7 +5,7 @@ Mods that help you play [Horses of Hoofprint Bay](https://store.steampowered.com
 | Mod | What it does | Download |
 | --- | --- | --- |
 | [Riding Prompts](mods/RidingPrompts/README.md) | Shows which key to press during a ride, and when. Shows each horse's chance to finish a course. | [Nexus Mods](https://www.nexusmods.com/horsesofhoofprintbay/mods/120), [GitHub](https://github.com/glockyco/hoofprint-bay-mods/releases?q=%22Riding+Prompts%22) |
-| [Grooming Hints](mods/GroomingHints/README.md) | Shows what is left to groom on each horse, and with which tool. | Not released yet |
+| [Grooming Hints](mods/GroomingHints/README.md) | Shows what is left to groom on each horse, and with which tool. | [GitHub](https://github.com/glockyco/hoofprint-bay-mods/releases?q=%22Grooming+Hints%22) |
 
 If something is wrong or missing, [open an issue](https://github.com/glockyco/hoofprint-bay-mods/issues) and name the mod.
 
