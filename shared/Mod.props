@@ -1,5 +1,6 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <Import Project="Local.props" Condition="Exists('Local.props')" />
+<Project>
+  <!-- What the projects of all mods have in common. Each mod is one DLL, so the code beside this file is built into it. -->
+  <Import Project="../Local.props" Condition="Exists('../Local.props')" />
 
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
@@ -7,9 +8,6 @@
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <AssemblyName>RidingPrompts</AssemblyName>
-    <RootNamespace>RidingPrompts</RootNamespace>
-    <Version>0.1.2</Version>
     <DebugType>embedded</DebugType>
     <!-- Leaves the build folder out of the debug information, so that every computer builds the same DLL. -->
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
@@ -19,23 +17,23 @@
 
   <ItemGroup>
     <Compile Include="src/**/*.cs" />
-    <EmbeddedResource Include="src/Planning/Fences.tsv" LogicalName="Fences.tsv" />
+    <Compile Include="$(MSBuildThisFileDirectory)*.cs" LinkBase="shared" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- The version that is installed with the game. The player's BepInEx brings the files. -->
     <PackageReference Include="BepInEx.Unity.IL2CPP" Version="[6.0.0-be.793]" ExcludeAssets="runtime" />
     <!-- The names in the game's code, without the code itself. tools/update_references.sh makes them. -->
-    <Reference Include="lib/*.dll" Private="false" />
+    <Reference Include="$(MSBuildThisFileDirectory)../lib/*.dll" Private="false" />
   </ItemGroup>
 
   <Target Name="Deploy" DependsOnTargets="Build">
-    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(GamePath)/BepInEx/plugins/RidingPrompts" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(GamePath)/BepInEx/plugins/$(MSBuildProjectName)" />
   </Target>
 
   <!-- BepInEx needs the version as a constant. -->
-  <Target Name="WriteBuildInfo" BeforeTargets="CoreCompile" Inputs="$(MSBuildProjectFile)" Outputs="$(IntermediateOutputPath)BuildInfo.cs">
-    <WriteLinesToFile File="$(IntermediateOutputPath)BuildInfo.cs" Overwrite="true" Lines="namespace RidingPrompts%3B internal static class BuildInfo { public const string Version = &quot;$(Version)&quot;%3B }" />
+  <Target Name="WriteBuildInfo" BeforeTargets="CoreCompile" Inputs="$(MSBuildProjectFile);$(MSBuildThisFileFullPath)" Outputs="$(IntermediateOutputPath)BuildInfo.cs">
+    <WriteLinesToFile File="$(IntermediateOutputPath)BuildInfo.cs" Overwrite="true" Lines="namespace $(MSBuildProjectName)%3B internal static class BuildInfo { public const string Version = &quot;$(Version)&quot;%3B }" />
   </Target>
   <Target Name="IncludeBuildInfo" AfterTargets="WriteBuildInfo" BeforeTargets="CoreCompile">
     <ItemGroup>
