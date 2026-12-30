@@ -1,5 +1,5 @@
 {
-  description = "Build environment for the Riding Prompts mod";
+  description = "Build environment for the Horses of Hoofprint Bay mods";
 
   inputs.nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.2605";
 
