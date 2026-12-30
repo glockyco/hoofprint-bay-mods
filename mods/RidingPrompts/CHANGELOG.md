@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3
+
+- Better timing for jumps in trot and over low fences.
+- The list after a ride now says "too early" where it said "reason unclear".
+- The finish chance is stricter for weak horses.
+
 ## 0.1.2
 
 - The jump hint says "Now!", early enough to react to it.

@@ -18,6 +18,25 @@ public sealed class FenceTests
         Assert.InRange(window.Cue, window.Earliest + 0.01f, window.Latest - 0.12f);
     }
 
+    /// <summary>Jumps of a player that knocked the fence or cleared it, by the seconds from the take-off point.</summary>
+    [Theory]
+    [InlineData("DIY TiresWithPole 25", 30, 4, "Trot", -0.18f, false)]
+    [InlineData("DIY TiresWithPole 25", 30, 4, "Trot", -0.08f, true)]
+    [InlineData("DIY Spades 70", 120, 4, "Trot", -0.25f, false)]
+    [InlineData("DIY Spades 70", 120, 4, "Trot", -0.04f, true)]
+    [InlineData("DIY TiresWithPole Oxer 70", 90, 6, "Trot", 0.03f, false)]
+    [InlineData("DIY TiresWithPole Oxer 70", 90, 6, "Trot", 0.15f, true)]
+    [InlineData("DIY BarrelWithPole 70", 90, 4, "Canter", -0.16f, false)]
+    [InlineData("DIY BarrelWithPole 70", 90, 4, "Canter", -0.08f, true)]
+    [InlineData("Fence Vertical 60", 90, 4, "Canter", -0.22f, false)]
+    [InlineData("Fence Vertical 60", 90, 4, "Canter", 0.09f, true)]
+    public void TheWindowAgreesWithRealJumps(string name, int height, int airtime, string pace, float offset, bool isClean)
+    {
+        var window = new Jump(0f, height, airtime, 0, Fence.Of(name)).Try(System.Enum.Parse<Pace>(pace), 25f).Key;
+
+        Assert.Equal(isClean, offset >= window.Earliest && offset <= window.Latest);
+    }
+
     /// <summary>The courses of a list are read side by side. In a player's game that broke the table, and every course lost its text.</summary>
     [Fact]
     public void CoursesReadSideBySideKnowTheirFences()

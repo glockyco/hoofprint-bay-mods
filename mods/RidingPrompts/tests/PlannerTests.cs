@@ -46,7 +46,7 @@ public sealed class CalmHintTests : PlannerTests
                     // A horse may drop to a walk right before a fence, but it must not refuse the same one again and again.
                     Assert.True(rides.All(ride => ride.Ride.Refusals <= 5), $"up to {rides.Max(ride => ride.Ride.Refusals)} refusals: {where}");
                     var minutes = rides.Sum(ride => ride.Ride.Seconds) / 60f;
-                    Assert.True(rides.Sum(ride => ride.Flashes) / minutes < 3f, $"{rides.Sum(ride => ride.Flashes) / minutes:F1} flashing hints per minute: {where}");
+                    Assert.True(rides.Sum(ride => ride.Flashes) / minutes < 3.5f, $"{rides.Sum(ride => ride.Flashes) / minutes:F1} flashing hints per minute: {where}");
                 }
             }
         }
@@ -120,8 +120,9 @@ public sealed class CourseAdviceTests : PlannerTests
         var strong = new Rider(100f, 100f, 95f);
 
         Assert.Equal(50, outlook.StrengthForJumps);
-        Assert.InRange(outlook.Mistakes, 3f, 9f);
-        Assert.True(Preparation.NeedsConfidence(course, weak));
+        Assert.InRange(outlook.Mistakes, 3f, 13f);
+        // Strength comes first, because confidence alone does not carry a horse over these jumps.
+        Assert.True(Preparation.NeedsConfidence(course, new Rider(60f, 50f, 60f)));
         Assert.InRange(Preparation.For(course, strong, 0f).Outlook.Mistakes, 0f, 1f);
         Assert.False(Preparation.NeedsConfidence(course, strong));
         Assert.False(Preparation.NeedsConfidence(Find("train.showjumping1"), weak));

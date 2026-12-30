@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read which jumps clear each fence, and when to press the key for them, and write src/Planning/Fences.tsv.
 
-    uv run --with UnityPy python tools/read_fences.py GAME_FOLDER
+    uv run --no-project --python 3.12 --with UnityPy python tools/read_fences.py GAME_FOLDER
 
 Two boxes, one for the front and one for the hind legs, decide in the game whether a fence falls. This
 moves both boxes along each jump animation over the shape of each fence, on level ground and on slopes,
@@ -23,12 +23,13 @@ import UnityPy
 SLOPES = (0, -4, 4)
 SPEED = {"WALK": 1.0, "TROT": 2.5, "CANTER": 4.25, "GALLOP": 6.5}
 # Measured from recorded jumps: the front of the horse and its height above the ground, both from its
-# own position, and the seconds by which the animation lags behind the key.
+# own position, and the seconds by which the animation lags behind the key. Height and lag are the ones
+# that best tell the clean jumps from the knocked ones in 597 jumps of a player.
 HORSE_FRONT = 0.62
-HORSE_HEIGHT = 0.94
+HORSE_HEIGHT = 0.89
 # From a horse that backs up to the part of a fence behind it that stops it, also from recorded rides.
 HORSE_REAR = 1.0
-ANIMATION_LAG = 0.04
+ANIMATION_LAG = 0.02
 BOXES = {zlib.crc32(p.encode()): p for p in ("HLP_Horse", "HLP_Horse/ColliderLegsFront", "HLP_Horse/ColliderLegsBack")}
 TRIGGERS = ("JumpoffWTC", "JumpoffGallop", "Refusal")
 
@@ -109,6 +110,7 @@ def overlap(a, b):
 
 
 def read_jumps(env):
+    """Height and airtime to the end of the flight and the places of both boxes during the jump."""
     jumps = {}
     for obj in env.objects:
         if obj.type.name != "AnimationClip":
@@ -117,7 +119,9 @@ def read_jumps(env):
         if match:
             read, stop = curves(obj)
             times = [i / 100 for i in range(math.ceil(stop * 100))]
-            jumps[int(match[2]), int(match[1])] = [(t, box(read, "Front", t), box(read, "Back", t)) for t in times]
+            # Here the game goes back to the speed of the pace, while the hind legs are still in the air.
+            end = next(e["time"] for e in obj.read_typetree()["m_Events"] if e["functionName"] == "NextJumpPossible")
+            jumps[int(match[2]), int(match[1])] = end, [(t, box(read, "Front", t), box(read, "Back", t)) for t in times]
     return jumps
 
 
@@ -190,9 +194,11 @@ def obstacle_fields(pointer):
 def clears(jump, shapes, triggers, pace, seconds, slope):
     flight = max(5.0, SPEED[pace])
     start = triggers["JumpoffGallop" if pace == "GALLOP" else "JumpoffWTC"] - HORSE_FRONT + seconds * SPEED[pace]
-    for time, front, back in jump:
+    end, places = jump
+    end += ANIMATION_LAG
+    for time, front, back in places:
         time += ANIMATION_LAG
-        x = start + flight * time
+        x = start + flight * min(time, end) + SPEED[pace] * max(0.0, time - end)
         y = HORSE_HEIGHT + math.tan(math.radians(slope)) * x
         for legs in (front, back):
             moved = [(a + x, b + y) for a, b in (rotate(*corner, slope) for corner in legs)]
