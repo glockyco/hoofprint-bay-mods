@@ -37,3 +37,5 @@ Each mod has its own version and releases.
 2. Push a tag with the mod's name and version, such as `grooming-hints-v0.1.0`. GitHub builds the DLL and attaches it to a draft release.
 3. Download that DLL and try it in the game.
 4. Publish the draft. After that, its files and tag can't be changed.
+
+`gh attestation verify RidingPrompts.dll --owner glockyco` shows whether GitHub built a DLL from this code. It names the owner because the first releases of Riding Prompts carry the project's old name.
