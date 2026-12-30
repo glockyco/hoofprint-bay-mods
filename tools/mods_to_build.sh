@@ -21,7 +21,7 @@ case $1 in
     if ! git cat-file -e "$2^{commit}" 2>/dev/null; then
       chosen=("${mods[@]}")
     else
-      changed=$(git diff --name-only --no-renames "$2...HEAD" -- ':!*.md' ':!mods/*/docs/')
+      changed=$(git diff --name-only --no-renames "$2...HEAD" -- ':!*.md' ':(exclude,glob)mods/*/docs/**')
       if grep -qv '^mods/' <<<"${changed:-mods/}"; then
         chosen=("${mods[@]}")
       else
