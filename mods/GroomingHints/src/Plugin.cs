@@ -2,6 +2,7 @@ using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
+using HoofprintBay;
 using Il2CppInterop.Runtime.Injection;
 
 namespace GroomingHints;
@@ -34,9 +35,20 @@ public sealed class Plugin : BasePlugin
         Overview = Config.Bind("Display", "Overview", true, "Add a column for grooming to the horse overview.");
         Yard = Config.Bind("Display", "Yard", true, "Show a small brush above the horses in the yard that still need grooming.");
 
+        SettingsPage.Fill("Grooming Hints", AddControls);
         ClassInjector.RegisterTypeInIl2Cpp<GroomingBox>();
         ClassInjector.RegisterTypeInIl2Cpp<YardSign>();
         Harmony.CreateAndPatchAll(typeof(Plugin).Assembly);
+    }
+
+    private static void AddControls()
+    {
+        SettingsPage.AddChoice(Tools, Texts.Tools);
+        SettingsPage.AddSwitch(Spots, () => Texts.Spots);
+        SettingsPage.AddSwitch(Eye, () => Texts.Eye);
+        SettingsPage.AddSwitch(GroomButton, () => Texts.GroomButton);
+        SettingsPage.AddSwitch(Overview, () => Texts.Overview);
+        SettingsPage.AddSwitch(Yard, () => Texts.Yard);
     }
 
     [HarmonyPatch(typeof(UiStable), nameof(UiStable.Awake))]

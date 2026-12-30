@@ -3,6 +3,7 @@ using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
+using HoofprintBay;
 using Il2CppInterop.Runtime.Injection;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -51,9 +52,25 @@ public sealed class Plugin : BasePlugin
         HelpKey = Config.Bind("Display", "SwitchHelpKey", Key.F9, "The key that switches between the help levels during a ride. The game itself uses F5, F7, F8, F10 and F11.");
         RideLog = Config.Bind("Debug", "RideLog", false, "Save the hints, key presses and mistakes of each ride to BepInEx/RidingPrompts.");
 
+        SettingsPage.Fill("Riding Prompts", AddControls);
         ClassInjector.RegisterTypeInIl2Cpp<RidePrompts>();
         ClassInjector.RegisterTypeInIl2Cpp<LessonPrompts>();
         Harmony.CreateAndPatchAll(typeof(Plugin).Assembly);
+    }
+
+    private static void AddControls()
+    {
+        SettingsPage.AddChoice(Help, Texts.HelpChanged);
+        SettingsPage.AddSwitch(Jumps, () => Texts.SettingJumps);
+        SettingsPage.AddSwitch(Pace, () => Texts.SettingPace);
+        SettingsPage.AddSwitch(PaceWarnings, () => Texts.SettingPaceWarnings);
+        SettingsPage.AddSwitch(ScaryThings, () => Texts.SettingScaryThings);
+        SettingsPage.AddSwitch(Paths, () => Texts.SettingPaths);
+        SettingsPage.AddSwitch(Praise, () => Texts.SettingPraise);
+        SettingsPage.AddSwitch(ComingUp, () => Texts.SettingComingUp);
+        SettingsPage.AddSwitch(Forecast, () => Texts.SettingForecast);
+        SettingsPage.AddSwitch(Lessons, () => Texts.SettingLessons);
+        SettingsPage.AddSwitch(RideLog, () => Texts.SettingRideLog);
     }
 
     /// <summary>Goes on to the next help level.</summary>
