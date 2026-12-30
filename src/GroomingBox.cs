@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace GroomingHints;
 
@@ -44,7 +43,7 @@ public sealed class GroomingBox : MonoBehaviour
             var left = tool.PlacesLeft();
             leftForAll += left.Count;
             badge.Show(left.Count);
-            if (tool.IsInHand && SpotsWanted())
+            if (tool.IsInHand && Plugin.Spots.Value)
                 (lit, lightSize) = (left, tool.LightSize);
         }
 
@@ -60,12 +59,4 @@ public sealed class GroomingBox : MonoBehaviour
         _eye!.Update();
         _buttonSign!.Show(leftForAll);
     }
-
-    private bool SpotsWanted() =>
-        Plugin.Spots.Value switch
-        {
-            SpotHint.Always => true,
-            SpotHint.OnRequest => _eye!.IsOn || (Keyboard.current?[Plugin.SpotsKey.Value].isPressed ?? false),
-            _ => false,
-        };
 }

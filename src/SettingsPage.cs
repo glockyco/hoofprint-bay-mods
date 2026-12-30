@@ -16,6 +16,8 @@ internal static class SettingsPage
     /// <summary>The texts on the page, which follow the language that the player picks there.</summary>
     private static readonly List<(TMP_Text Label, Func<string> Text)> Labels = new();
 
+    private static readonly List<(Toggle Toggle, ConfigEntry<bool> Setting)> Switches = new();
+
     [HarmonyPatch(nameof(UiSettings.Start))]
     [HarmonyPostfix]
     private static void Add(UiSettings __instance)
@@ -28,13 +30,27 @@ internal static class SettingsPage
             return;
 
         Labels.Clear();
+        Switches.Clear();
         Name(Copy(title.gameObject), () => "Grooming Hints");
         AddChoice(button.gameObject, Plugin.Tools, Texts.Tools);
-        AddChoice(button.gameObject, Plugin.Spots, Texts.Spots);
+        AddSwitch(__instance.toggleAutoJump!, Plugin.Spots, () => Texts.Spots);
+        AddSwitch(__instance.toggleAutoJump!, Plugin.Eye, () => Texts.Eye);
         AddSwitch(__instance.toggleAutoJump!, Plugin.GroomButton, () => Texts.GroomButton);
         AddSwitch(__instance.toggleAutoJump!, Plugin.Overview, () => Texts.Overview);
         AddSwitch(__instance.toggleAutoJump!, Plugin.Yard, () => Texts.Yard);
         WriteLabels();
+    }
+
+    /// <summary>The eye button changes a setting too, so the page looks at them again whenever it opens.</summary>
+    [HarmonyPatch(nameof(UiSettings.OnEnable))]
+    [HarmonyPostfix]
+    private static void ReadSwitches()
+    {
+        foreach (var (toggle, setting) in Switches)
+        {
+            if (toggle != null)
+                toggle.SetIsOnWithoutNotify(setting.Value);
+        }
     }
 
     [HarmonyPatch(nameof(UiSettings.ChangeLanguage))]
@@ -70,6 +86,7 @@ internal static class SettingsPage
         toggle.onValueChanged = new Toggle.ToggleEvent();
         toggle.SetIsOnWithoutNotify(setting.Value);
         toggle.onValueChanged.AddListener((UnityAction<bool>)(value => setting.Value = value));
+        Switches.Add((toggle, setting));
         Name(toggle.gameObject, text);
     }
 

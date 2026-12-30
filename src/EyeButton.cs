@@ -5,8 +5,8 @@ using UnityEngine.UI;
 namespace GroomingHints;
 
 /// <summary>
-/// The button below the box that switches the lights on the missed spots on and off. It is a switch, because
-/// a click with a tool in the hand puts the tool back.
+/// The button below the box that switches the lights on the missed spots on and off, for all horses and until
+/// the next click. A click with a tool in the hand puts the tool back, so it cannot work only while held.
 /// </summary>
 internal sealed class EyeButton
 {
@@ -24,18 +24,16 @@ internal sealed class EyeButton
         _button.transform.localPosition = closeButton.localPosition - new Vector3(90f, 0f, 0f);
         var button = _button.GetComponent<Button>();
         button.onClick = new Button.ButtonClickedEvent();
-        button.onClick.AddListener((UnityAction)(() => IsOn = !IsOn));
+        button.onClick.AddListener((UnityAction)(() => Plugin.Spots.Value = !Plugin.Spots.Value));
         _eye = _button.transform.Find("Icon").GetComponent<Image>();
         _eye.sprite = Eye();
         _eye.preserveAspect = true;
     }
 
-    public bool IsOn { get; private set; }
-
     public void Update()
     {
-        _button.SetActive(Plugin.Spots.Value == SpotHint.OnRequest);
-        _eye.color = IsOn ? new Color(1f, 0.8f, 0.3f) : Color.white;
+        _button.SetActive(Plugin.Eye.Value);
+        _eye.color = Plugin.Spots.Value ? new Color(1f, 0.8f, 0.3f) : Color.white;
     }
 
     /// <summary>Draws an open eye with ink lines like the game's, because the game has no such picture.</summary>
