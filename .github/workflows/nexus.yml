@@ -1,0 +1,51 @@
+name: Nexus Mods
+
+# Publishing a tested draft uploads the same DLL to the mod's page on Nexus Mods.
+on:
+  release:
+    types: [published]
+  # To repeat a failed upload: gh workflow run nexus.yml --ref TAG
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexus-${{ github.ref }}
+
+jobs:
+  upload:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Holds the key, which belongs to a whole Nexus Mods account. Only release tags may use it.
+    environment: nexus
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Get the published DLL
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)" = false ] || { echo "::error::$GITHUB_REF_NAME is not published."; exit 1; }
+          gh release download "$GITHUB_REF_NAME" --pattern '*.dll' --dir dist
+          gh attestation verify dist/*.dll --repo "$GITHUB_REPOSITORY" --source-ref "$GITHUB_REF"
+      - name: Pack it for the game folder
+        id: package
+        run: tools/nexus_package.sh "$GITHUB_REF_NAME" dist | tee -a "$GITHUB_OUTPUT"
+      - uses: Nexus-Mods/upload-action@98532f7670c27cbecc78fae03fa3e278147827e2 # v1.0.0-beta.11
+        with:
+          api_key: ${{ secrets.NEXUSMODS_API_KEY }}
+          file_id: ${{ steps.package.outputs.file }}
+          mod_id: ${{ steps.package.outputs.mod }}
+          filename: ${{ steps.package.outputs.zip }}
+          version: ${{ steps.package.outputs.version }}
+          display_name: ${{ steps.package.outputs.title }}
+          description: Unzip into the game folder. Needs BepInEx.
+          changelog: ${{ steps.package.outputs.changelog }}
+          archive_existing_version: true
+          update_mod_version: true
+          primary_mod_manager_download: true
+          allow_mod_manager_download: true
+          show_requirements_pop_up: true

@@ -36,6 +36,10 @@ Each mod has its own version and releases.
 1. Set `Version` in the mod's `.csproj` and add a section for it to the mod's `CHANGELOG.md`.
 2. Push a tag with the mod's name and version, such as `grooming-hints-v0.1.0`. GitHub builds the DLL and attaches it to a draft release.
 3. Download that DLL and try it in the game.
-4. Publish the draft. After that, its files and tag can't be changed.
+4. Publish the draft. After that, its files and tag can't be changed. GitHub then uploads the same DLL and the changelog to the mod's page on Nexus Mods.
+
+If the upload fails, repeat it with `gh workflow run nexus.yml --ref TAG`. Look at the mod's page first, because a repeat adds the file again if only the changelog was missing. The key for Nexus Mods is the secret `NEXUSMODS_API_KEY` of the environment `nexus`.
+
+A new mod needs its page and first file on Nexus Mods made by hand. Then put the "File ID" and "Unique Mod ID" from "Advanced" on the page's Files tab into the mod's `nexus.json`.
 
 `gh attestation verify RidingPrompts.dll --owner glockyco` shows whether GitHub built a DLL from this code. It names the owner because the first releases of Riding Prompts carry the project's old name.
