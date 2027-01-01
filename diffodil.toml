@@ -1,0 +1,11 @@
+# What `diffodil check` compares after an update of the game. `diffodil guide` explains each key.
+[game]
+app = 3727090 # Horses of Hoofprint Bay in Steam
+
+[mods]
+files = ["mods/*/bin/Release/net6.0/*.dll"]
+
+# Riding Prompts has copies of the game's rules, and comments name the methods that they come from.
+[text]
+files = ["README.md", "mods/**/*.cs", "mods/**/*.md", "shared/**/*.cs"]
+exclude = ["**/obj/**"]
