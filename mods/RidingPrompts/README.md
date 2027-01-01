@@ -2,7 +2,7 @@
 
 A mod for [Horses of Hoofprint Bay](https://store.steampowered.com/app/3727090/) that shows you which key to press during a ride and when to press it. It also shows each horse's chance to finish a course before you pick one. You still do all the riding yourself.
 
-![The jump hint during a cross-country ride](docs/jump.png)
+![The jump hint in a showjumping competition](docs/jump.png)
 
 ## Install
 
@@ -17,7 +17,7 @@ To update, replace the DLL. To uninstall, delete the `RidingPrompts` folder. Nei
 
 ## Picking a horse
 
-![Finish chance below a horse in the list](docs/horses.png)
+![The finish chance below each horse in the list](docs/horses.png)
 
 The percentage is the chance that this horse finishes the course if you follow the hints. If something is likely to go wrong, the reason is next to it, such as "3 jumps too high" or "low confidence". You see the same line when you pick a course for a horse in the stable.
 
@@ -25,7 +25,7 @@ A competition also counts as finished if you knock down jumps or go over the tim
 
 Before the start, a card shows the expected time and how much strength the horse would need if it is too weak. You can still go back at that point.
 
-![The card before a ride in the forest](docs/start.png)
+![The card before a cross-country competition](docs/start.png)
 
 ## Riding
 
