@@ -30,9 +30,15 @@ public sealed class FenceTests
     [InlineData("DIY BarrelWithPole 70", 90, 4, "Canter", -0.08f, true)]
     [InlineData("Fence Vertical 60", 90, 4, "Canter", -0.22f, false)]
     [InlineData("Fence Vertical 60", 90, 4, "Canter", 0.09f, true)]
-    public void TheWindowAgreesWithRealJumps(string name, int height, int airtime, string pace, float offset, bool isClean)
+    [InlineData("CrossCountry BankUp 70", 60, 4, "Gallop", -0.10f, false)]
+    [InlineData("CrossCountry BankUp 70", 60, 4, "Gallop", 0.10f, true)]
+    [InlineData("CrossCountry BankDown 70", 60, 4, "Canter", 0.12f, false)]
+    [InlineData("CrossCountry BankUp 90", 90, 4, "Gallop", 0f, false, 2)]
+    [InlineData("CrossCountry BankUp 90", 90, 4, "Gallop", 0.16f, true, 2)]
+    [InlineData("CrossCountry BankUp 90", 90, 4, "Canter", -0.16f, true, 2)]
+    public void TheWindowAgreesWithRealJumps(string name, int height, int airtime, string pace, float offset, bool isClean, int extra = 0)
     {
-        var window = new Jump(0f, height, airtime, 0, Fence.Of(name)).Try(System.Enum.Parse<Pace>(pace), 25f).Key;
+        var window = new Jump(0f, height, airtime, extra, Fence.Of(name)).Try(System.Enum.Parse<Pace>(pace), 25f).Key;
 
         Assert.Equal(isClean, offset >= window.Earliest && offset <= window.Latest);
     }

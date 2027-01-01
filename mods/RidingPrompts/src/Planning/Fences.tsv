@@ -22,11 +22,11 @@ Blocks Oxer 50	solid	-2.42	-2.92	-1.57	1.25	60x4:-15:27:knock	60x4:-6:10:knock,9
 Cavaletti 25	solid	-1.97	-2.42	-1.17	1.10	30x4:-34:27:knock	30x4:-18:11:knock	30x4:-12:6:knock	30x4:-9:0:fall
 Cavaletti Double 60	solid	-2.22	-2.72	-1.37	1.10	60x4:1:21:knock	60x4:-1:-1:knock,90x4:-34:18:knock	90x4:-20:10:knock	60x4:-8:1:knock,90x4:-19:5:fall
 CrossCountry 40	solid	-2.42	-2.92	-1.57	1.30	60x4:-40:30:knock	60x4:-22:25:fall	60x4:-13:15:fall	60x4:-12:12:fall
-CrossCountry BankDown 70	solid	-1.87	-2.37	-1.02	1.40	-	-	-	-
+CrossCountry BankDown 70	solid	-1.87	-2.37	-1.02	1.40	-	-	60x4:-14:9:fall	60x4:-12:10:fall
 CrossCountry BankDown 90	solid	-1.87	-2.37	-1.02	1.40	-	-	-	-
-CrossCountry BankUp 70	solid	-2.32	-2.83	-1.47	1.25	-	-	-	-
-CrossCountry BankUp 90	solid	-2.37	-3.52	-1.52	1.25	-	-	-	-
-CrossCountry BankUp Normandy	solid	-2.32	-2.67	-1.52	1.65	-	-	-	-
+CrossCountry BankUp 70	solid	-2.32	-2.83	-1.47	1.25	-	-	60x4:-12:12:fall	60x4:-6:10:fall
+CrossCountry BankUp 90	solid	-2.37	-3.52	-1.52	1.25	-	-	90x4:-16:12:fall	60x4:4:17:fall
+CrossCountry BankUp Normandy	solid	-2.32	-2.67	-1.52	1.65	-	-	-	90x4:-15:10:fall
 CrossCountry Corner 70	solid	-2.57	-3.02	-1.57	1.90	60x4:fall	60x4:fall,90x4:29:30:fall	90x4:18:19:fall,90x6:-6:9:fall	60x4:fall,90x6:-11:-1:fall
 CrossCountry Ditch 100	solid	-2.32	-2.82	-1.47	1.70	60x4:-30:30:knock	60x4:-12:26:fall	60x4:-7:15:fall	60x4:-8:12:fall
 CrossCountry Ditch 140	solid	-1.92	-2.42	-1.07	2.10	60x4:-28:26:knock	60x4:-11:10:fall	60x4:-6:6:fall,60x5:-17:6:fall	60x4:-8:6:fall,60x5:-17:6:fall
