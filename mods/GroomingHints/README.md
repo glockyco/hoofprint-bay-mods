@@ -2,7 +2,7 @@
 
 A mod for [Horses of Hoofprint Bay](https://store.steampowered.com/app/3727090/) that shows what is left to groom on each horse. You still do all the grooming yourself.
 
-![The spots for each of the four tools light up on a mare and her foal](docs/tools.png)
+![The spots for the rubber comb light up on a mare and her foal](docs/tools.png)
 
 ## Install
 
