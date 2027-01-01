@@ -27,7 +27,7 @@ dotnet build -t:Deploy     # build and copy into the game
 
 ### After a game update
 
-Start the game once with BepInEx, then run `tools/update_references.sh GAME_FOLDER` and build every mod. The build fails where a mod uses something that the update renamed or removed. [Riding Prompts](mods/RidingPrompts/README.md#after-a-game-update) also copies rules from the game that you have to check.
+Follow [the steps for a game update](.agents/skills/game-update/SKILL.md). They cover both mods, from saving the old version of the game to the release.
 
 ### Releasing a mod
 
