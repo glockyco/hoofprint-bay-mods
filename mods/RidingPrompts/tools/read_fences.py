@@ -32,6 +32,14 @@ HORSE_REAR = 1.0
 ANIMATION_LAG = 0.02
 BOXES = {zlib.crc32(p.encode()): p for p in ("HLP_Horse", "HLP_Horse/ColliderLegsFront", "HLP_Horse/ColliderLegsBack")}
 TRIGGERS = ("JumpoffWTC", "JumpoffGallop", "Refusal")
+# The ground changes its height at a bank, which clears() does not know. These are the moments that came
+# out clean when a test horse jumped the obstacles in the game at set moments, with a little room to spare.
+MEASURED = {
+    "CrossCountry BankUp 70": {"CANTER": "60x4:-12:12:fall", "GALLOP": "60x4:-6:10:fall"},
+    "CrossCountry BankDown 70": {"CANTER": "60x4:-14:9:fall", "GALLOP": "60x4:-12:10:fall"},
+    "CrossCountry BankUp 90": {"CANTER": "90x4:-16:12:fall", "GALLOP": "60x4:4:17:fall"},
+    "CrossCountry BankUp Normandy": {"GALLOP": "90x4:-15:10:fall"},
+}
 
 
 def curves(clip):
@@ -241,16 +249,17 @@ def main():
     jumps = read_jumps(env)
     fences = {name: fence for name, fence in read_fences(env).items() if len(fence[4]) == len(TRIGGERS)}
     tasks = []
+    flights = collections.defaultdict(list)
     for name, fence in fences.items():
-        # The ground changes its height at a bank, which this calculation does not know.
         if re.search("Bank|JumpUp|Drop", name):
+            for pace, text in MEASURED.get(name, {}).items():
+                flights[name, pace].append(text)
             continue
         # The game never jumps higher or longer than the fence asks for.
         for pace in SPEED:
             for size in sorted({(min(height, fence[0]), min(airtime, fence[1])) for height, airtime in reach(pace, fence[2])}):
                 tasks.append((jumps[size], name, size, fence, pace))
     with multiprocessing.get_context("fork").Pool() as pool:
-        flights = collections.defaultdict(list)
         for name, pace, text in pool.map(flight, tasks):
             flights[name, pace].append(text)
     target = os.path.join(os.path.dirname(__file__), "..", "src", "Planning", "Fences.tsv")

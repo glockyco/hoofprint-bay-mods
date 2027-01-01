@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.4
+
+- Fewer falls at cross-country banks. In gallop, the jump hint came too early.
+- The list after a ride now says if you jumped too early or too late at a bank.
+
 ## 0.1.3
 
 - Better timing for jumps in trot and over low fences.
